@@ -628,6 +628,22 @@ export interface paths {
         patch: operations["updateNote"];
         trace?: never;
     };
+    "/api/v1/batches/{id}/inspector": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["assignInspector"];
+        trace?: never;
+    };
     "/api/v1/batches/{id}/dispatch": {
         parameters: {
             query?: never;
@@ -988,6 +1004,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getBatchQr"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batches/inspectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listInspectors"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1526,6 +1558,7 @@ export interface components {
             /** Format: double */
             priorityScore?: number;
             qualityCheck?: components["schemas"]["QualityCheck"];
+            inspectorAssignment?: components["schemas"]["InspectorAssignment"];
             /** Format: int32 */
             rank?: number;
             exceptionReason?: string;
@@ -1568,6 +1601,14 @@ export interface components {
             /** Format: int32 */
             quantity?: number | null;
         };
+        InspectorAssignment: {
+            userId?: string;
+            username?: string;
+            name?: string;
+            assignedBy?: string;
+            /** Format: date-time */
+            assignedAt?: string;
+        } | null;
         NoteHistoryEntry: {
             note?: string;
             editedBy?: string;
@@ -1860,6 +1901,7 @@ export interface components {
             /** Format: double */
             priorityScore?: number;
             qualityCheck?: components["schemas"]["QualityCheck"];
+            inspectorAssignment?: components["schemas"]["InspectorAssignment"];
             /** Format: int32 */
             rank?: number;
             exceptionReason?: string;
@@ -1950,6 +1992,9 @@ export interface components {
         };
         BatchNoteDto: {
             note: string;
+        };
+        AssignInspectorDto: {
+            inspectorId?: string;
         };
         BatchDispatchDto: {
             buyerName: string;
@@ -2367,6 +2412,20 @@ export interface components {
         BatchQrDto: {
             qrCodeDataUrl?: string;
             qrAbsoluteUrl?: string;
+        };
+        ApiResponseListInspectorOptionDto: {
+            success?: boolean;
+            requestId?: string;
+            data?: components["schemas"]["InspectorOptionDto"][];
+            message?: string;
+            code?: string;
+            error?: string;
+            fieldErrors?: components["schemas"]["FieldErrorDto"][];
+        };
+        InspectorOptionDto: {
+            id?: string;
+            username?: string;
+            name?: string;
         };
         ApiResponseListBatchDetailDto: {
             success?: boolean;
@@ -2809,6 +2868,8 @@ export interface operations {
                 sort?: string;
                 expiryFrom?: string;
                 expiryTo?: string;
+                /** @description "me" lists only batches assigned to the signed-in inspector */
+                assignedTo?: string;
             };
             header?: never;
             path?: never;
@@ -3536,6 +3597,32 @@ export interface operations {
             };
         };
     };
+    assignInspector: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AssignInspectorDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseBatchDetailDto"];
+                };
+            };
+        };
+    };
     dispatchBatch: {
         parameters: {
             query?: never;
@@ -4082,6 +4169,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseBatchQrDto"];
+                };
+            };
+        };
+    };
+    listInspectors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListInspectorOptionDto"];
                 };
             };
         };

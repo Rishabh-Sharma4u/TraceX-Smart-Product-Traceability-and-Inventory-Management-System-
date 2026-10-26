@@ -59,6 +59,8 @@ public class Batch {
     
     private List<NoteHistoryEntry> noteHistory = new ArrayList<>();
     private QualityCheck qualityCheck;
+    /** The quality inspector a manager gave this batch to; null means any inspector may inspect it. */
+    private InspectorAssignment inspectorAssignment;
     private List<DispatchHistoryEntry> dispatchHistory = new ArrayList<>();
     
     private boolean isDeleted = false;
@@ -117,6 +119,34 @@ public class Batch {
         public void setInspectedAt(Instant inspectedAt) { this.inspectedAt = inspectedAt; }
         public String getInspectorName() { return inspectorName; }
         public void setInspectorName(String inspectorName) { this.inspectorName = inspectorName; }
+    }
+
+    public static class InspectorAssignment {
+        private String userId;
+        private String username;
+        private String name;
+        private String assignedBy;
+        private Instant assignedAt;
+
+        public InspectorAssignment() {}
+        public InspectorAssignment(String userId, String username, String name, String assignedBy, Instant assignedAt) {
+            this.userId = userId;
+            this.username = username;
+            this.name = name;
+            this.assignedBy = assignedBy;
+            this.assignedAt = assignedAt;
+        }
+
+        public String getUserId() { return userId; }
+        public void setUserId(String userId) { this.userId = userId; }
+        public String getUsername() { return username; }
+        public void setUsername(String username) { this.username = username; }
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+        public String getAssignedBy() { return assignedBy; }
+        public void setAssignedBy(String assignedBy) { this.assignedBy = assignedBy; }
+        public Instant getAssignedAt() { return assignedAt; }
+        public void setAssignedAt(Instant assignedAt) { this.assignedAt = assignedAt; }
     }
 
     public static class DispatchHistoryEntry {
@@ -209,6 +239,8 @@ public class Batch {
     public void setNoteHistory(List<NoteHistoryEntry> noteHistory) { this.noteHistory = noteHistory; }
     public QualityCheck getQualityCheck() { return qualityCheck; }
     public void setQualityCheck(QualityCheck qualityCheck) { this.qualityCheck = qualityCheck; }
+    public InspectorAssignment getInspectorAssignment() { return inspectorAssignment; }
+    public void setInspectorAssignment(InspectorAssignment inspectorAssignment) { this.inspectorAssignment = inspectorAssignment; }
     public List<DispatchHistoryEntry> getDispatchHistory() { return dispatchHistory; }
     public void setDispatchHistory(List<DispatchHistoryEntry> dispatchHistory) { this.dispatchHistory = dispatchHistory; }
     public boolean isDeleted() { return isDeleted; }

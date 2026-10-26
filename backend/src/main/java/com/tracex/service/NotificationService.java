@@ -85,6 +85,14 @@ public class NotificationService {
                 "Inspection " + verdict + ": " + batchCode, message, "batch", batchId);
     }
 
+    /** Only the inspector who was given the batch hears about it. */
+    public void inspectionAssigned(User actor, String inspectorId, String batchId, String batchCode, String productName) {
+        notify("inspection:assigned", "inspection_assigned", List.of(), inspectorId, actor,
+                "Batch " + batchCode + " assigned to you",
+                (productName != null ? productName + " batch " : "Batch ") + batchCode + " is waiting for your inspection.",
+                "batch", batchId);
+    }
+
     public void importFinished(User actor, String jobId, String status, int inserted, int skipped, int errored) {
         // The importer always hears how it went
         notify("import:finished", "import_finished", List.of(), actor.getId(), actor,

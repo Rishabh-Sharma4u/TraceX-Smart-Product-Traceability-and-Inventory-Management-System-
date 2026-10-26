@@ -46,6 +46,7 @@ import type {
   ProductDto,
   ProductUpsertDto,
   FirstRunSetupDto,
+  InspectorOptionDto,
   InviteMemberDto,
   ProductReportDto,
   SetupStatusDto,
@@ -66,6 +67,8 @@ export interface BatchListQueryParams {
   /** Inclusive expiry date range, "YYYY-MM-DD" (redesign backend request B-2). */
   expiryFrom?: string | undefined;
   expiryTo?: string | undefined;
+  /** "me": only batches assigned to the signed-in inspector (pick-list #6). */
+  assignedTo?: 'me' | undefined;
 }
 
 export interface FefoQueryParams {
@@ -132,7 +135,8 @@ export async function fetchBatches(params: BatchListQueryParams = {}): Promise<B
     search: params.search,
     sort: params.sort,
     expiryFrom: params.expiryFrom,
-    expiryTo: params.expiryTo
+    expiryTo: params.expiryTo,
+    assignedTo: params.assignedTo
   });
   const res = await apiRequest<BatchPageResultDto>(`/api/v1/batches${qs}`, {
     method: 'GET'
@@ -154,6 +158,21 @@ export async function createBatch(
     method: 'POST',
     body: payload
   });
+}
+
+/** Active quality inspectors a manager can give a batch to. */
+export async function fetchInspectorOptions(): Promise<InspectorOptionDto[]> {
+  const res = await apiRequest<InspectorOptionDto[]>('/api/v1/batches/inspectors', { method: 'GET' });
+  return res.data;
+}
+
+/** A null inspectorId clears the assignment. */
+export async function assignBatchInspector(id: string, inspectorId: string | null): Promise<BatchDetailDto> {
+  const res = await apiRequest<BatchDetailDto>(`/api/v1/batches/${encodeURIComponent(id)}/inspector`, {
+    method: 'PATCH',
+    body: { inspectorId }
+  });
+  return res.data;
 }
 
 export async function updateBatchNote(

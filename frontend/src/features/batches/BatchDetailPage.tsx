@@ -63,6 +63,7 @@ import { DispatchDialog } from './DispatchDialog';
 import { EMPTY_VALUE, formatDays } from '../../lib/format';
 import { RecordComments } from '../messages/RecordComments';
 import { ShopperReportsSection } from './ShopperReportsSection';
+import { InspectorAssignment } from './InspectorAssignment';
 import { DETAIL_STRINGS as D } from '../../strings/batchDetail';
 import { STATUS_STRINGS } from '../../strings/status';
 
@@ -544,6 +545,7 @@ export function BatchDetailPage() {
                   <p className={coreStyles.sectionSubtitle}>{D.inspections.subtitle}</p>
                 </div>
               </div>
+              {batch ? <InspectorAssignment batch={batch} /> : null}
 
               {!allowBatchInspections ? (
                 <p className={coreStyles.sectionSubtitle} data-testid="inspections-role-restricted-msg">

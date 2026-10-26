@@ -3,7 +3,7 @@ info:
   title: OpenAPI definition
   version: v0
 servers:
-- url: http://localhost:35149
+- url: http://localhost:40365
   description: Generated server url
 paths:
   /api/v1/setup:
@@ -367,6 +367,12 @@ paths:
         schema:
           type: string
           format: date
+      - name: assignedTo
+        in: query
+        description: '"me" lists only batches assigned to the signed-in inspector'
+        required: false
+        schema:
+          type: string
       responses:
         "200":
           description: OK
@@ -932,6 +938,29 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/ApiResponseBatchDetailDto'
+  /api/v1/batches/{id}/inspector:
+    patch:
+      tags:
+      - batch-controller
+      operationId: assignInspector
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignInspectorDto'
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseBatchDetailDto'
   /api/v1/batches/{id}/dispatch:
     patch:
       tags:
@@ -1368,6 +1397,18 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/ApiResponseBatchQrDto'
+  /api/v1/batches/inspectors:
+    get:
+      tags:
+      - batch-controller
+      operationId: listInspectors
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseListInspectorOptionDto'
   /api/v1/batches/archived:
     get:
       tags:
@@ -2254,6 +2295,8 @@ components:
           format: double
         qualityCheck:
           $ref: '#/components/schemas/QualityCheck'
+        inspectorAssignment:
+          $ref: '#/components/schemas/InspectorAssignment'
         rank:
           type: integer
           format: int32
@@ -2321,6 +2364,21 @@ components:
           type: integer
           format: int32
           nullable: true
+    InspectorAssignment:
+      type: object
+      properties:
+        userId:
+          type: string
+        username:
+          type: string
+        name:
+          type: string
+        assignedBy:
+          type: string
+        assignedAt:
+          type: string
+          format: date-time
+      nullable: true
     NoteHistoryEntry:
       type: object
       properties:
@@ -2918,6 +2976,8 @@ components:
           format: double
         qualityCheck:
           $ref: '#/components/schemas/QualityCheck'
+        inspectorAssignment:
+          $ref: '#/components/schemas/InspectorAssignment'
         rank:
           type: integer
           format: int32
@@ -3100,6 +3160,11 @@ components:
         note:
           maxLength: 2000
           minLength: 0
+          type: string
+    AssignInspectorDto:
+      type: object
+      properties:
+        inspectorId:
           type: string
     BatchDispatchDto:
       required:
@@ -3900,6 +3965,36 @@ components:
         qrCodeDataUrl:
           type: string
         qrAbsoluteUrl:
+          type: string
+    ApiResponseListInspectorOptionDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+        requestId:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/InspectorOptionDto'
+        message:
+          type: string
+        code:
+          type: string
+        error:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldErrorDto'
+    InspectorOptionDto:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        name:
           type: string
     ApiResponseListBatchDetailDto:
       type: object

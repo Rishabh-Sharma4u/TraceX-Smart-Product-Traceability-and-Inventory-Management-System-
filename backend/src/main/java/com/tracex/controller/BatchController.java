@@ -23,9 +23,12 @@ public class BatchController {
     private final BatchService batchService;
     private final com.tracex.service.QrService qrService;
     private final com.tracex.service.NotificationService notificationService;
+    private final com.tracex.service.InspectorAssignmentService inspectorAssignmentService;
 
     public BatchController(BatchService batchService, com.tracex.service.QrService qrService,
-                           com.tracex.service.NotificationService notificationService) {
+                           com.tracex.service.NotificationService notificationService,
+                           com.tracex.service.InspectorAssignmentService inspectorAssignmentService) {
+        this.inspectorAssignmentService = inspectorAssignmentService;
         this.notificationService = notificationService;
         this.batchService = batchService;
         this.qrService = qrService;
@@ -40,10 +43,36 @@ public class BatchController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate expiryFrom,
-            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate expiryTo) {
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate expiryTo,
+            @io.swagger.v3.oas.annotations.Parameter(description = "\"me\" lists only batches assigned to the signed-in inspector")
+            @RequestParam(required = false) String assignedTo,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        String assignedToUserId = null;
+        if (assignedTo != null && !assignedTo.isBlank()) {
+            if (!"me".equalsIgnoreCase(assignedTo.trim())) {
+                throw new com.tracex.exception.ValidationException("assignedTo", "assignedTo only accepts \"me\"");
+            }
+            assignedToUserId = principal.getUser().getId();
+        }
         return ApiResponse.ok(
-                batchService.getAllBatches(page, limit, status, sku, search, sort, expiryFrom, expiryTo),
+                batchService.getAllBatches(page, limit, status, sku, search, sort, expiryFrom, expiryTo, assignedToUserId),
                 RequestIdContext.getOrCreate());
+    }
+
+    @PreAuthorize(Roles.MANAGERS)
+    @GetMapping("/inspectors")
+    public ApiResponse<List<InspectorAssignmentDtos.InspectorOptionDto>> listInspectors() {
+        return ApiResponse.ok(inspectorAssignmentService.listInspectors(), RequestIdContext.getOrCreate());
+    }
+
+    @PreAuthorize(Roles.MANAGERS)
+    @PatchMapping("/{id}/inspector")
+    public ApiResponse<BatchDetailDto> assignInspector(
+            @PathVariable String id,
+            @RequestBody(required = false) InspectorAssignmentDtos.AssignInspectorDto dto,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        BatchDetailDto updated = inspectorAssignmentService.assign(id, dto != null ? dto.getInspectorId() : null, principal.getUser());
+        return ApiResponse.ok(updated, RequestIdContext.getOrCreate());
     }
 
     @PreAuthorize(Roles.BATCH_EDITORS)

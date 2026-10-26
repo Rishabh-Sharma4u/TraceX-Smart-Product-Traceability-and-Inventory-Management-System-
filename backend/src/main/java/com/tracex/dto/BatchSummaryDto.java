@@ -37,6 +37,8 @@ public class BatchSummaryDto {
     private Long daysUntilExpiry;
     private double priorityScore;
     private Batch.QualityCheck qualityCheck;
+    @io.swagger.v3.oas.annotations.media.Schema(nullable = true)
+    private Batch.InspectorAssignment inspectorAssignment;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private Integer rank;
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -90,6 +92,8 @@ public class BatchSummaryDto {
     public void setPriorityScore(double priorityScore) { this.priorityScore = priorityScore; }
     public Batch.QualityCheck getQualityCheck() { return qualityCheck; }
     public void setQualityCheck(Batch.QualityCheck qualityCheck) { this.qualityCheck = qualityCheck; }
+    public Batch.InspectorAssignment getInspectorAssignment() { return inspectorAssignment; }
+    public void setInspectorAssignment(Batch.InspectorAssignment inspectorAssignment) { this.inspectorAssignment = inspectorAssignment; }
     public Integer getRank() { return rank; }
     public void setRank(Integer rank) { this.rank = rank; }
     public String getExceptionReason() { return exceptionReason; }

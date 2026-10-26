@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, Plus, Sparkles } from 'lucide-react';
+import { ClipboardCheck, Eye, Plus, Sparkles } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import coreStyles from '../core/core.module.css';
 import batchStyles from '../batches/batches.module.css';
@@ -14,7 +14,7 @@ import {
   fetchInspections,
   fetchMyInspections
 } from '../../api/endpoints';
-import type { ChecklistItemDto, InspectionDto } from '../../api/types';
+import type { BatchSummaryDto, ChecklistItemDto, InspectionDto } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { canCreateInspection } from '../../auth/permissions.generated';
 import {
@@ -38,10 +38,11 @@ import {
   type StatusBadgeValue,
   type TableColumn
 } from '../../components/ui';
-import { formatTimestamp } from '../../lib/dates';
+import { formatBusinessDate, formatTimestamp } from '../../lib/dates';
 import { EMPTY_VALUE } from '../../lib/format';
 import { INSPECTION_STRINGS as S } from '../../strings/inspections';
 import { AI_STRINGS } from '../../strings/ai';
+import { ASSIGNMENT_STRINGS as A } from '../../strings/assignments';
 import { STATUS_STRINGS } from '../../strings/status';
 import { RecordComments } from '../messages/RecordComments';
 
@@ -82,7 +83,11 @@ export function InspectionsPage() {
 
   // Tab and filters live in the URL so a dashboard tile can open e.g. /inspections?verdict=FAILED
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab: 'all' | 'mine' = searchParams.get('tab') === 'mine' ? 'mine' : 'all';
+  // Quality inspectors also get the batches a manager assigned to them (pick-list #6)
+  const isInspector = user?.role === 'quality-inspector' && user.superAdmin !== true;
+  const tabParam = searchParams.get('tab');
+  const activeTab: 'all' | 'mine' | 'assigned' =
+    tabParam === 'mine' ? 'mine' : tabParam === 'assigned' && isInspector ? 'assigned' : 'all';
   const verdictParam = searchParams.get('verdict') ?? '';
   const statusFilter = (VERDICTS as readonly string[]).includes(verdictParam) ? verdictParam : '';
   const from = searchParams.get('from') ?? '';
@@ -131,6 +136,16 @@ export function InspectionsPage() {
     queryFn: () => fetchMyInspections({ page: activeTab === 'mine' ? page : 1, limit, ...range })
   });
 
+  const assignedQuery = useQuery({
+    queryKey: ['batches', 'assigned-to-me', { page: activeTab === 'assigned' ? page : 1, limit }],
+    queryFn: () => fetchBatches({ assignedTo: 'me', page: activeTab === 'assigned' ? page : 1, limit }),
+    enabled: isInspector
+  });
+
+  /** An inspector cannot inspect a batch a manager gave to someone else; the server refuses it too. */
+  const assignedElsewhere = (b: BatchSummaryDto) =>
+    isInspector && b.inspectorAssignment?.userId != null && b.inspectorAssignment.userId !== user?.id;
+
   const batchesForSelectQuery = useQuery({
     queryKey: ['batches', 'for-inspection-select'],
     queryFn: () => fetchBatches({ page: 1, limit: 100 }),
@@ -139,8 +154,9 @@ export function InspectionsPage() {
 
   useEffect(() => {
     if (createOpen && batchesForSelectQuery.data?.data?.length && !batchId) {
-      setBatchId(batchesForSelectQuery.data.data[0]?.id ?? '');
+      setBatchId(batchesForSelectQuery.data.data.find((b) => !assignedElsewhere(b))?.id ?? '');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [createOpen, batchesForSelectQuery.data, batchId]);
 
   const resetCreateForm = () => {
@@ -241,11 +257,13 @@ export function InspectionsPage() {
   const activeQuery = activeTab === 'all' ? allInspectionsQuery : myInspectionsQuery;
   const rows: InspectionDto[] = activeQuery.data?.data ?? [];
   const total = activeQuery.data?.total ?? 0;
+  const assignedRows: BatchSummaryDto[] = assignedQuery.data?.data ?? [];
   const anyFilter = Boolean(statusFilter || from || to);
   const verdictGuard = verdict === 'PASSED' && checklist.some((item) => item.passed === false);
 
-  const openRecord = () => {
+  const openRecord = (forBatchId?: string) => {
     resetCreateForm();
+    setBatchId(forBatchId ?? '');
     setCreateOpen(true);
   };
 
@@ -309,6 +327,74 @@ export function InspectionsPage() {
     }
   ];
 
+  /** Done once an inspection was recorded after the batch was assigned. */
+  const inspectedSinceAssigned = (b: BatchSummaryDto) => {
+    const at = b.qualityCheck?.inspectedAt;
+    const since = b.inspectorAssignment?.assignedAt;
+    return at != null && (since == null || new Date(at).getTime() >= new Date(since).getTime());
+  };
+
+  const assignedColumns: TableColumn<BatchSummaryDto>[] = [
+    {
+      key: 'batch',
+      header: A.columns.batch,
+      render: (row) => (
+        <div className={batchStyles.product}>
+          <Link to={`/batches/${row.id}`} className={batchStyles.code}>
+            {row.batchCode}
+          </Link>
+          <span>{row.productName}</span>
+          <span className={batchStyles.muted}>{row.sku}</span>
+        </div>
+      )
+    },
+    {
+      key: 'expiry',
+      header: A.columns.expiry,
+      nowrap: true,
+      render: (row) => <span>{formatBusinessDate(row.expiryDate)}</span>
+    },
+    {
+      key: 'assigned',
+      header: A.columns.assigned,
+      nowrap: true,
+      render: (row) => <span>{formatTimestamp(row.inspectorAssignment?.assignedAt)}</span>
+    },
+    {
+      key: 'state',
+      header: A.columns.state,
+      nowrap: true,
+      render: (row) =>
+        inspectedSinceAssigned(row) && row.qualityCheck?.status ? (
+          <span className={batchStyles.product}>
+            <StatusBadge status={row.qualityCheck.status as StatusBadgeValue} />
+            <span className={batchStyles.muted}>{A.inspectedOn(formatTimestamp(row.qualityCheck.inspectedAt))}</span>
+          </span>
+        ) : (
+          <span data-testid={`assigned-waiting-${row.batchCode}`}>{A.waiting}</span>
+        )
+    },
+    {
+      key: 'action',
+      header: A.columns.action,
+      render: (row) =>
+        allowCreate && row.lifecycleState !== 'DISPATCHED' ? (
+          <Button
+            variant={inspectedSinceAssigned(row) ? 'ghost' : 'primary'}
+            size="sm"
+            leftIcon={<ClipboardCheck size={14} />}
+            onClick={() => openRecord(row.id)}
+            aria-label={A.inspectLabel(row.batchCode ?? '')}
+            data-testid={`assigned-inspect-btn-${row.batchCode}`}
+          >
+            {A.inspect}
+          </Button>
+        ) : (
+          <span>{EMPTY_VALUE}</span>
+        )
+    }
+  ];
+
   const emptyState = anyFilter ? (
     <EmptyState
       title={S.emptyNoMatchTitle}
@@ -327,7 +413,7 @@ export function InspectionsPage() {
       description={allowCreate ? S.emptyCanRecord : S.emptyCannotRecord}
       action={
         allowCreate ? (
-          <Button variant="primary" leftIcon={<Plus size={15} />} onClick={openRecord}>
+          <Button variant="primary" leftIcon={<Plus size={15} />} onClick={() => openRecord()}>
             {S.record}
           </Button>
         ) : undefined
@@ -345,7 +431,7 @@ export function InspectionsPage() {
         priority
         actions={
           allowCreate ? (
-            <Button variant="primary" size="sm" leftIcon={<Plus size={15} />} onClick={openRecord} data-testid="open-create-inspection-btn">
+            <Button variant="primary" size="sm" leftIcon={<Plus size={15} />} onClick={() => openRecord()} data-testid="open-create-inspection-btn">
               {S.record}
             </Button>
           ) : null
@@ -356,46 +442,74 @@ export function InspectionsPage() {
         label={S.tabsLabel}
         idPrefix="inspections"
         selectedId={activeTab}
-        onSelect={(id) => updateParams({ tab: id === 'mine' ? 'mine' : '' })}
+        onSelect={(id) => updateParams({ tab: id === 'all' ? '' : id })}
         tabs={[
           { id: 'all', label: S.tabs.all, count: allInspectionsQuery.data?.total, testId: 'tab-all-inspections' },
-          { id: 'mine', label: S.tabs.mine, count: myInspectionsQuery.data?.total, testId: 'tab-my-inspections' }
+          { id: 'mine', label: S.tabs.mine, count: myInspectionsQuery.data?.total, testId: 'tab-my-inspections' },
+          ...(isInspector ? [{ id: 'assigned', label: A.tab, count: assignedQuery.data?.total, testId: 'tab-assigned-inspections' }] : [])
         ]}
       />
 
-      <section className={batchStyles.toolbar} aria-label={S.filtersLabel}>
-        {activeTab === 'all' ? (
-          <FilterChip
-            label={S.verdictFilter}
-            value={statusFilter}
-            options={VERDICT_OPTIONS}
-            onChange={(v) => updateParams({ verdict: v })}
-            testId="inspections-filter-status"
+      {activeTab !== 'assigned' ? (
+        <section className={batchStyles.toolbar} aria-label={S.filtersLabel}>
+          {activeTab === 'all' ? (
+            <FilterChip
+              label={S.verdictFilter}
+              value={statusFilter}
+              options={VERDICT_OPTIONS}
+              onChange={(v) => updateParams({ verdict: v })}
+              testId="inspections-filter-status"
+            />
+          ) : null}
+          <DateRangeChip
+            label={S.dateFilter}
+            fromLabel={S.dateFrom}
+            toLabel={S.dateTo}
+            from={from}
+            to={to}
+            onApply={(f, t) => updateParams({ from: f, to: t })}
+            testId="inspections-filter-date"
           />
-        ) : null}
-        <DateRangeChip
-          label={S.dateFilter}
-          fromLabel={S.dateFrom}
-          toLabel={S.dateTo}
-          from={from}
-          to={to}
-          onApply={(f, t) => updateParams({ from: f, to: t })}
-          testId="inspections-filter-date"
-        />
-        {anyFilter ? (
-          <button
-            type="button"
-            className={batchStyles.clearLink}
-            onClick={() => updateParams({ verdict: '', from: '', to: '' })}
-            data-testid="inspections-clear-filters"
-          >
-            {S.clearFilters}
-          </button>
-        ) : null}
-      </section>
+          {anyFilter ? (
+            <button
+              type="button"
+              className={batchStyles.clearLink}
+              onClick={() => updateParams({ verdict: '', from: '', to: '' })}
+              data-testid="inspections-clear-filters"
+            >
+              {S.clearFilters}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
 
       <div id={`inspections-panel-${activeTab}`} role="tabpanel" aria-labelledby={`inspections-tab-${activeTab}`}>
-        {activeQuery.isPending ? (
+        {activeTab === 'assigned' ? (
+          assignedQuery.isPending ? (
+            <div className={coreStyles.sectionCard} aria-busy="true">
+              <Skeleton label={S.loading} />
+            </div>
+          ) : assignedQuery.isError ? (
+            <ErrorState
+              title={S.errorTitle}
+              description={assignedQuery.error instanceof ApiError ? assignedQuery.error.message : S.errorBody}
+              onRetry={() => void assignedQuery.refetch()}
+            />
+          ) : assignedRows.length === 0 ? (
+            <EmptyState title={A.emptyTitle} description={A.emptyBody} />
+          ) : (
+            <div className={batchStyles.page}>
+              <Table caption={A.tabCaption} columns={assignedColumns} data={assignedRows} rowKey={(row) => row.id ?? row.batchCode ?? ''} />
+              <Pagination
+                page={page}
+                pageSize={limit}
+                totalItems={assignedQuery.data?.total ?? 0}
+                onPageChange={setPage}
+                onPageSizeChange={setLimit}
+              />
+            </div>
+          )
+        ) : activeQuery.isPending ? (
           <div className={coreStyles.sectionCard} aria-busy="true">
             <Skeleton label={S.loading} />
           </div>
@@ -532,8 +646,9 @@ export function InspectionsPage() {
             >
               <option value="">{S.dialog.batchPlaceholder}</option>
               {(batchesForSelectQuery.data?.data ?? []).map((b) => (
-                <option key={b.id} value={b.id}>
+                <option key={b.id} value={b.id} disabled={assignedElsewhere(b)}>
                   {b.batchCode}, {b.productName} ({b.sku})
+                  {assignedElsewhere(b) ? `, ${A.otherInspector(b.inspectorAssignment?.name ?? '')}` : ''}
                 </option>
               ))}
             </Select>

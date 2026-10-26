@@ -214,6 +214,7 @@ public class InspectionService {
         if ("DISPATCHED".equals(batch.getLifecycleState())) {
             throw new ApiException(ErrorCode.CONFLICT, "Cannot inspect a dispatched batch", HttpStatus.CONFLICT);
         }
+        InspectorAssignmentService.checkMayInspect(batch, actor);
 
         String inspectorDisplayName = (actor.getName() != null && !actor.getName().isBlank())
                 ? actor.getName()

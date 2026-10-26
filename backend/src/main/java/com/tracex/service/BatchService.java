@@ -115,6 +115,12 @@ public class BatchService {
      */
     public BatchPageResult getAllBatches(int page, int limit, String statusFilter, String sku, String search, String sortParam,
                                          LocalDate expiryFrom, LocalDate expiryTo) {
+        return getAllBatches(page, limit, statusFilter, sku, search, sortParam, expiryFrom, expiryTo, null);
+    }
+
+    /** {@code assignedToUserId} limits the list to batches given to that inspector (pick-list #6). */
+    public BatchPageResult getAllBatches(int page, int limit, String statusFilter, String sku, String search, String sortParam,
+                                         LocalDate expiryFrom, LocalDate expiryTo, String assignedToUserId) {
         if (expiryFrom != null && expiryTo != null && expiryFrom.isAfter(expiryTo)) {
             throw new ValidationException("expiryTo", "expiryTo must be on or after expiryFrom");
         }
@@ -128,6 +134,10 @@ public class BatchService {
             String from = expiryFrom != null ? expiryFrom.toString() : "0000-01-01";
             String to = expiryTo != null ? expiryTo.toString() : "9999-12-31";
             query.addCriteria(Criteria.where("expiryDate").gte(from).lte(to));
+        }
+
+        if (assignedToUserId != null) {
+            query.addCriteria(Criteria.where("inspectorAssignment.userId").is(assignedToUserId));
         }
 
         if (sku != null && !sku.trim().isEmpty()) {
@@ -624,6 +634,7 @@ public class BatchService {
         dto.setLifecycleState(batch.getLifecycleState());
         dto.setPriorityScore(batch.getPriorityScore());
         dto.setQualityCheck(batch.getQualityCheck());
+        dto.setInspectorAssignment(batch.getInspectorAssignment());
         dto.setCreatedBy(batch.getCreatedBy());
         dto.setDeleted(batch.isDeleted());
         dto.setCreatedAt(batch.getCreatedAt());
