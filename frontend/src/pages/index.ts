@@ -1,6 +1,7 @@
 export { LoginPage } from '../features/auth/LoginPage';
 export { RequestAccessPage } from '../features/auth/RequestAccessPage';
 export { ActivatePage } from '../features/auth/ActivatePage';
+export { SetupPage } from '../features/auth/SetupPage';
 export { VerifyOtpPage } from '../features/auth/VerifyOtpPage';
 export { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
 export { ResetPasswordPage } from '../features/auth/ResetPasswordPage';

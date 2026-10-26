@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -10,7 +11,8 @@ import { consumeAuthReason, peekAuthReason, subscribeTokenChange } from '../../a
 import { sanitizeNextPath } from '../../auth/RequireAuth';
 import { ApiError } from '../../api/client';
 import { STRINGS } from '../../strings/en';
-import { signInWithGoogle } from '../../api/endpoints';
+import { fetchSetupStatus, signInWithGoogle } from '../../api/endpoints';
+import { SETUP_STRINGS } from '../../strings/setup';
 import { GoogleSignInButton } from '../../components/GoogleSignInButton';
 import { isGoogleSignInEnabled } from '../../lib/googleIdentity';
 
@@ -74,6 +76,11 @@ export function LoginPage() {
     }
   };
 
+  // First-run setup (pick-list #5): point a brand-new install at /setup; a failed check changes nothing
+  const setupQuery = useQuery({ queryKey: ['setup', 'status'], queryFn: fetchSetupStatus, retry: false });
+  const setupOpen = Boolean(setupQuery.data?.setupRequired && setupQuery.data.setupEnabled);
+  const setupDone = searchParams.get('setup') === 'done';
+
   return (
     <AuthLayout
       title={STRINGS.auth.loginTitle}
@@ -85,6 +92,16 @@ export function LoginPage() {
         </>
       }
     >
+      {setupDone ? (
+        <div role="status" className={`${authStyles.authBanner} ${authStyles.authBannerSuccess}`} data-testid="setup-done-banner">
+          {SETUP_STRINGS.createdBanner}
+        </div>
+      ) : setupOpen ? (
+        <div role="status" className={`${authStyles.authBanner} ${authStyles.authBannerWarning}`} data-testid="setup-needed-banner">
+          {SETUP_STRINGS.loginNotice} <Link to="/setup">{SETUP_STRINGS.loginNoticeLink}</Link>
+        </div>
+      ) : null}
+
       {authReason === 'expired' ? (
         <div
           role="alert"

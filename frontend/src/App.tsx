@@ -9,6 +9,7 @@ import { RequireRole } from './auth/RequireRole';
 import { AppShell } from './layouts/AppShell';
 import {
   ActivatePage,
+  SetupPage,
   ArchivedBatchesPage,
   ProductsPage,
   BatchDetailPage,
@@ -61,6 +62,7 @@ export function App({ queryClient = defaultQueryClient }: { queryClient?: QueryC
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/request-access" element={<RequestAccessPage />} />
                   <Route path="/activate" element={<ActivatePage />} />
+                  <Route path="/setup" element={<SetupPage />} />
                   <Route path="/verify-otp" element={<VerifyOtpPage />} />
                   <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                   <Route path="/reset-password" element={<ResetPasswordPage />} />

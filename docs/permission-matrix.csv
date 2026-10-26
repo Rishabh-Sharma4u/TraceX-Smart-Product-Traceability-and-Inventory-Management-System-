@@ -76,4 +76,7 @@ phase,method,path,super-admin,admin,manager,factory-manager,quality-inspector,di
 14,POST,/api/v1/qr/report,allow,allow,allow,allow,allow,allow,allow,public; shopper reports a problem by trace token; rate-limited per IP; contact optional
 14,GET,/api/v1/batches/:id/reports,allow,allow,allow,allow,allow,deny,deny,shopper reports on one batch; same readers as inspections
 14,PATCH,/api/v1/product-reports/:id/resolve,allow,allow,allow,deny,allow,deny,deny,quality team and managers close a shopper report
+14,POST,/api/v1/auth/requests/invite,allow,allow,deny,deny,deny,deny,deny,admin invites someone directly; same 48-hour link and email code as an approved request
+14,GET,/api/v1/setup/status,allow,allow,allow,allow,allow,allow,allow,public; true only while no owner exists and a setup code is configured
+14,POST,/api/v1/setup,allow,allow,allow,allow,allow,allow,allow,public; one-time owner account with TRACEX_SETUP_CODE; locks after first use
 6,GET,/api/v1/dashboard/summary,allow,allow,allow,allow,allow,allow,deny,D-21 Proposed; pendingAccessRequests populated only for manager/admin/super-admin

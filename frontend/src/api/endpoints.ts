@@ -45,7 +45,10 @@ import type {
   LoginResponseDto,
   ProductDto,
   ProductUpsertDto,
+  FirstRunSetupDto,
+  InviteMemberDto,
   ProductReportDto,
+  SetupStatusDto,
   ProductReportRequestDto,
   PublicTraceDto,
   ScanRequestDto,
@@ -478,6 +481,15 @@ export async function fetchAccessRequests(): Promise<AccessRequestSummaryDto[]> 
   return res.data ?? [];
 }
 
+/** An administrator invites someone directly (pick-list #5). */
+export async function inviteMember(payload: InviteMemberDto): Promise<AccessRequestSummaryDto> {
+  const res = await apiRequest<AccessRequestSummaryDto>('/api/v1/auth/requests/invite', {
+    method: 'POST',
+    body: payload
+  });
+  return res.data;
+}
+
 export async function approveAccessRequest(
   id: string
 ): Promise<ApiSuccessEnvelope<AccessRequestSummaryDto>> {
@@ -622,5 +634,28 @@ export async function linkGoogleAccount(credential: string): Promise<UserSummary
 
 export async function unlinkGoogleAccount(): Promise<UserSummaryDto> {
   const res = await apiRequest<UserSummaryDto>('/api/v1/auth/me/google-link', { method: 'DELETE' });
+  return res.data;
+}
+
+// ============================================================================
+// First-run setup (pick-list #5): public, works once on a fresh install
+// ============================================================================
+
+export async function fetchSetupStatus(): Promise<SetupStatusDto> {
+  const res = await apiRequest<SetupStatusDto>('/api/v1/setup/status', {
+    method: 'GET',
+    skipAuth: true,
+    skipUnauthorizedRedirect: true
+  });
+  return res.data;
+}
+
+export async function submitFirstRunSetup(payload: FirstRunSetupDto): Promise<{ username: string }> {
+  const res = await apiRequest<{ username: string }>('/api/v1/setup', {
+    method: 'POST',
+    body: payload,
+    skipAuth: true,
+    skipUnauthorizedRedirect: true
+  });
   return res.data;
 }

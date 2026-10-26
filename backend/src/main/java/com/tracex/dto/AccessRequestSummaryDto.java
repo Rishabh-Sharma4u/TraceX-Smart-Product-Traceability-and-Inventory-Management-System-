@@ -16,6 +16,7 @@ public class AccessRequestSummaryDto {
     private String note;
     private Instant inviteExpiry;
     private boolean inviteUsed;
+    private boolean invited;
     private String approvedBy;
     private Instant createdAt;
     private Instant updatedAt;
@@ -36,6 +37,7 @@ public class AccessRequestSummaryDto {
         dto.setNote(request.getNote());
         dto.setInviteExpiry(request.getInviteExpiry());
         dto.setInviteUsed(request.isInviteUsed());
+        dto.setInvited(request.isInvited());
         dto.setApprovedBy(request.getApprovedBy());
         dto.setCreatedAt(request.getCreatedAt());
         dto.setUpdatedAt(request.getUpdatedAt());
@@ -129,4 +131,7 @@ public class AccessRequestSummaryDto {
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    public boolean isInvited() { return invited; }
+    public void setInvited(boolean invited) { this.invited = invited; }
 }

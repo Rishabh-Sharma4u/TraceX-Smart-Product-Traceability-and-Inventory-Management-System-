@@ -110,6 +110,9 @@ export const PERMISSION_MATRIX: readonly PermissionMatrixEntry[] = [
   { key: 'POST /api/v1/qr/report', phase: 14, method: 'POST', path: '/api/v1/qr/report', allowedRoles: ['super-admin', 'admin', 'manager', 'factory-manager', 'quality-inspector', 'dispatch-coordinator'], anonymousAllowed: true },
   { key: 'GET /api/v1/batches/:id/reports', phase: 14, method: 'GET', path: '/api/v1/batches/:id/reports', allowedRoles: ['super-admin', 'admin', 'manager', 'factory-manager', 'quality-inspector'], anonymousAllowed: false },
   { key: 'PATCH /api/v1/product-reports/:id/resolve', phase: 14, method: 'PATCH', path: '/api/v1/product-reports/:id/resolve', allowedRoles: ['super-admin', 'admin', 'manager', 'quality-inspector'], anonymousAllowed: false },
+  { key: 'POST /api/v1/auth/requests/invite', phase: 14, method: 'POST', path: '/api/v1/auth/requests/invite', allowedRoles: ['super-admin', 'admin'], anonymousAllowed: false },
+  { key: 'GET /api/v1/setup/status', phase: 14, method: 'GET', path: '/api/v1/setup/status', allowedRoles: ['super-admin', 'admin', 'manager', 'factory-manager', 'quality-inspector', 'dispatch-coordinator'], anonymousAllowed: true },
+  { key: 'POST /api/v1/setup', phase: 14, method: 'POST', path: '/api/v1/setup', allowedRoles: ['super-admin', 'admin', 'manager', 'factory-manager', 'quality-inspector', 'dispatch-coordinator'], anonymousAllowed: true },
   { key: 'GET /api/v1/dashboard/summary', phase: 6, method: 'GET', path: '/api/v1/dashboard/summary', allowedRoles: ['super-admin', 'admin', 'manager', 'factory-manager', 'quality-inspector', 'dispatch-coordinator'], anonymousAllowed: false },
 ];
 

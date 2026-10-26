@@ -1,10 +1,13 @@
 package com.tracex.service;
 
 import com.tracex.dto.AccessRequestSummaryDto;
+import com.tracex.dto.FieldErrorDto;
+import com.tracex.dto.InviteMemberDto;
 import com.tracex.dto.RequestAccessDto;
 import com.tracex.exception.ApiException;
 import com.tracex.exception.ErrorCode;
 import com.tracex.exception.RateLimitException;
+import com.tracex.exception.ValidationException;
 import com.tracex.model.AccessRequest;
 import com.tracex.model.AccessRequestStatus;
 import com.tracex.model.Role;
@@ -22,8 +25,10 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 @Service
 public class AccessRequestService {
@@ -33,6 +38,7 @@ public class AccessRequestService {
     private int MAX_REQUEST_ACCESS_ATTEMPTS = 5;
     private static final Duration RATE_LIMIT_WINDOW = Duration.ofMinutes(15);
     private static final Duration INVITE_EXPIRY = Duration.ofHours(48);
+    private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private final AccessRequestRepository accessRequestRepository;
     private final UserRepository userRepository;
@@ -132,6 +138,75 @@ public class AccessRequestService {
 
         auditService.record(actor, "ACCESS_REQUEST_APPROVED", "ACCESS_REQUEST", saved.getId(),
                 "Access request approved for " + saved.getEmail() + (emailSent ? "" : " (email dispatch failed)"));
+
+        return AccessRequestSummaryDto.fromEntity(saved);
+    }
+
+    /**
+     * An administrator adds someone directly (pick-list #5): the person gets the same 48-hour invitation link
+     * and email code as an approved request, so there is no second way to create an account.
+     */
+    public AccessRequestSummaryDto inviteMember(InviteMemberDto dto, User actor) {
+        String name = dto != null && dto.getName() != null ? dto.getName().trim() : "";
+        String email = dto != null && dto.getEmail() != null ? dto.getEmail().trim().toLowerCase() : "";
+        String roleValue = dto != null && dto.getRole() != null ? dto.getRole().trim() : "";
+
+        List<FieldErrorDto> errors = new ArrayList<>();
+        if (name.length() < 2 || name.length() > 100) {
+            errors.add(new FieldErrorDto("name", "Name must be 2 to 100 characters"));
+        }
+        if (email.isEmpty() || email.length() > 254 || !EMAIL.matcher(email).matches()) {
+            errors.add(new FieldErrorDto("email", "Enter a valid email address"));
+        }
+        Role role = null;
+        if (roleValue.equalsIgnoreCase("super-admin") || roleValue.equalsIgnoreCase("superadmin")) {
+            errors.add(new FieldErrorDto("role", "Super-admin cannot be given by invitation"));
+        } else {
+            try {
+                role = Role.fromValue(roleValue);
+            } catch (IllegalArgumentException e) {
+                errors.add(new FieldErrorDto("role", "Choose a role"));
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+
+        // Same rule as a role change: only a super-admin may hand out the Administrator role
+        if (role == Role.ADMIN && !actor.isSuperAdmin()) {
+            throw new ApiException(ErrorCode.RBAC_INSUFFICIENT, "Only a Super Admin can invite an Administrator", HttpStatus.FORBIDDEN);
+        }
+
+        // The caller is a signed-in administrator, so saying the email is taken reveals nothing new
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new ApiException(ErrorCode.CONFLICT, "Someone with this email already has an account", HttpStatus.CONFLICT);
+        }
+        if (accessRequestRepository.existsByEmail(email)) {
+            throw new ApiException(ErrorCode.CONFLICT,
+                    "This email already has an access request. Approve or resend it from the requests list.", HttpStatus.CONFLICT);
+        }
+
+        String rawToken = HashUtil.generateRandomHexToken(32);
+        AccessRequest request = new AccessRequest(name, email, role);
+        request.setInvited(true);
+        request.setStatus(AccessRequestStatus.APPROVED);
+        request.setApprovedBy(actor.getUsername());
+        request.setInviteToken(HashUtil.sha256(rawToken));
+        request.setInviteExpiry(clock.instant().plus(INVITE_EXPIRY));
+        request.setCreatedAt(clock.instant());
+        request.setUpdatedAt(clock.instant());
+        AccessRequest saved = accessRequestRepository.save(request);
+
+        boolean emailSent = true;
+        try {
+            emailService.sendInviteEmail(saved.getEmail(), saved.getName(), rawToken);
+        } catch (Exception e) {
+            emailSent = false;
+            log.error("Failed to send invitation email to {}: {}", saved.getEmail(), e.getMessage());
+        }
+
+        auditService.record(actor, "MEMBER_INVITED", "ACCESS_REQUEST", saved.getId(),
+                "Invited " + saved.getEmail() + " as " + role.getValue() + (emailSent ? "" : " (email dispatch failed)"));
 
         return AccessRequestSummaryDto.fromEntity(saved);
     }

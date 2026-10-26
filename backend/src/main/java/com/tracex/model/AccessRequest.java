@@ -37,6 +37,9 @@ public class AccessRequest {
 
     private boolean synthetic = false;
 
+    /** True when an administrator invited this person directly instead of approving their request (pick-list #5). */
+    private boolean invited = false;
+
     @CreatedDate
     private Instant createdAt;
 
@@ -160,4 +163,7 @@ public class AccessRequest {
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    public boolean isInvited() { return invited; }
+    public void setInvited(boolean invited) { this.invited = invited; }
 }

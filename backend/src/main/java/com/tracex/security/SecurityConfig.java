@@ -69,6 +69,8 @@ public class SecurityConfig {
                                 "/api/v1/qr/trace/t/**",
                                 "/api/v1/qr/scan",
                                 "/api/v1/qr/report",
+                                "/api/v1/setup",
+                                "/api/v1/setup/status",
                                 "/actuator/health",
                                 "/api/v1/docs",
                                 "/api/v1/docs/**",

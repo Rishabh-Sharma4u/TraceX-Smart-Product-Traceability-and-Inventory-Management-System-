@@ -40,6 +40,8 @@ import { formatTimestamp } from '../../lib/dates';
 import { EMPTY_VALUE } from '../../lib/format';
 import { STRINGS } from '../../strings/en';
 import { TEAM_STRINGS as S } from '../../strings/team';
+import { INVITE_STRINGS } from '../../strings/setup';
+import { InviteMemberDialog } from './InviteMemberDialog';
 
 type TeamTab = 'users' | 'requests' | 'recycle';
 
@@ -78,7 +80,9 @@ export function TeamPage() {
 
   const canWriteUsers = canCallEndpoint(user, 'PATCH', '/api/v1/auth/users/:id/toggle');
   const canWriteRequests = canCallEndpoint(user, 'POST', '/api/v1/auth/requests/:id/approve');
+  const canInvite = canCallEndpoint(user, 'POST', '/api/v1/auth/requests/invite');
   const isSuperAdmin = user?.superAdmin === true;
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   const [roleTarget, setRoleTarget] = useState<UserSummaryDto | null>(null);
   const [newRole, setNewRole] = useState<UserRole>('manager');
@@ -298,7 +302,19 @@ export function TeamPage() {
 
   return (
     <div className={batchStyles.page} data-testid="team-page">
-      <PageHeader title={S.title} subtitle={canWriteUsers ? S.subtitleAdmin : S.subtitleReadOnly} backdropKey="team" priority />
+      <PageHeader
+        title={S.title}
+        subtitle={canWriteUsers ? S.subtitleAdmin : S.subtitleReadOnly}
+        backdropKey="team"
+        priority
+        actions={
+          canInvite ? (
+            <Button variant="primary" leftIcon={<UserPlus size={16} />} onClick={() => setInviteOpen(true)} data-testid="team-invite-btn">
+              {INVITE_STRINGS.open}
+            </Button>
+          ) : undefined
+        }
+      />
 
       <Tabs
         label={S.tabsLabel}
@@ -381,6 +397,11 @@ export function TeamPage() {
                     <span className={styles.role}>{roleLabel(row.role)}</span>
                     <span className={styles.person}>
                       <StatusBadge status={row.status ?? 'pending'} />
+                      {row.invited ? (
+                        <span className={styles.invitedTag} data-testid={`request-invited-${row.email}`}>
+                          {INVITE_STRINGS.invitedTag}
+                        </span>
+                      ) : null}
                       {row.status === 'approved' ? (
                         <span className={batchStyles.muted}>
                           {row.inviteUsed ? S.requestStatus.accountCreated : S.requestStatus.inviteExpires(formatTimestamp(row.inviteExpiry))}
@@ -484,6 +505,20 @@ export function TeamPage() {
             )
           : null}
       </div>
+
+      {canInvite ? (
+        <InviteMemberDialog
+          open={inviteOpen}
+          onClose={() => setInviteOpen(false)}
+          roles={ROLE_OPTIONS.filter((r) => r !== 'admin' || isSuperAdmin).map((r) => ({ value: r, label: roleLabel(r) }))}
+          onInvited={async (email) => {
+            setInviteOpen(false);
+            await refreshTeam();
+            pushToast({ title: INVITE_STRINGS.sentTitle, description: INVITE_STRINGS.sentBody(email), variant: 'success' });
+            selectTab('requests');
+          }}
+        />
+      ) : null}
 
       <Dialog
         open={roleTarget !== null}

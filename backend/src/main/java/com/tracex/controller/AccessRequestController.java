@@ -2,6 +2,7 @@ package com.tracex.controller;
 
 import com.tracex.dto.AccessRequestSummaryDto;
 import com.tracex.dto.ApiResponse;
+import com.tracex.dto.InviteMemberDto;
 import com.tracex.dto.RejectRequestDto;
 import com.tracex.security.UserPrincipal;
 import com.tracex.service.AccessRequestService;
@@ -30,6 +31,18 @@ public class AccessRequestController {
         List<AccessRequestSummaryDto> requests = accessRequestService.getAllRequests();
         String requestId = RequestIdContext.getOrCreate();
         return ResponseEntity.ok(ApiResponse.ok(requests, requestId));
+    }
+
+    /** An administrator invites someone directly; they activate with the usual link and email code. */
+    @PostMapping("/invite")
+    @PreAuthorize(Roles.ADMIN)
+    public ResponseEntity<ApiResponse<AccessRequestSummaryDto>> inviteMember(
+            @RequestBody(required = false) InviteMemberDto dto,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        AccessRequestSummaryDto invited = accessRequestService.inviteMember(dto, principal.getUser());
+        String requestId = RequestIdContext.getOrCreate();
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(ApiResponse.ok(invited, "Invitation sent", requestId));
     }
 
     @PostMapping("/{id}/approve")

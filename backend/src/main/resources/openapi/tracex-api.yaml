@@ -3,9 +3,26 @@ info:
   title: OpenAPI definition
   version: v0
 servers:
-- url: http://localhost:41563
+- url: http://localhost:35149
   description: Generated server url
 paths:
+  /api/v1/setup:
+    post:
+      tags:
+      - setup-controller
+      operationId: createOwner
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FirstRunSetupDto'
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseMapStringString'
   /api/v1/qr/scan:
     post:
       tags:
@@ -498,6 +515,23 @@ paths:
         required: true
         schema:
           type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseAccessRequestSummaryDto'
+  /api/v1/auth/requests/invite:
+    post:
+      tags:
+      - access-request-controller
+      operationId: inviteMember
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteMemberDto'
       responses:
         "200":
           description: OK
@@ -1027,6 +1061,18 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/ApiResponseUserSummaryDto'
+  /api/v1/setup/status:
+    get:
+      tags:
+      - setup-controller
+      operationId: status
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseSetupStatusDto'
   /api/v1/qr/trace/t/{token}:
     get:
       tags:
@@ -1398,7 +1444,7 @@ paths:
     get:
       tags:
       - ai-controller
-      operationId: status
+      operationId: status_1
       responses:
         "200":
           description: OK
@@ -1449,6 +1495,47 @@ paths:
                 $ref: '#/components/schemas/ApiResponseVoid'
 components:
   schemas:
+    FirstRunSetupDto:
+      type: object
+      properties:
+        setupCode:
+          type: string
+        name:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+    ApiResponseMapStringString:
+      type: object
+      properties:
+        success:
+          type: boolean
+        requestId:
+          type: string
+        data:
+          type: object
+          additionalProperties:
+            type: string
+        message:
+          type: string
+        code:
+          type: string
+        error:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldErrorDto'
+    FieldErrorDto:
+      type: object
+      properties:
+        field:
+          type: string
+        message:
+          type: string
     ScanRequestDto:
       required:
       - token
@@ -1477,13 +1564,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FieldErrorDto'
-    FieldErrorDto:
-      type: object
-      properties:
-        field:
-          type: string
-        message:
-          type: string
     ProductReportRequestDto:
       required:
       - category
@@ -2275,27 +2355,6 @@ components:
         otp:
           pattern: "^\\d{6}$"
           type: string
-    ApiResponseMapStringString:
-      type: object
-      properties:
-        success:
-          type: boolean
-        requestId:
-          type: string
-        data:
-          type: object
-          additionalProperties:
-            type: string
-        message:
-          type: string
-        code:
-          type: string
-        error:
-          type: string
-        fieldErrors:
-          type: array
-          items:
-            $ref: '#/components/schemas/FieldErrorDto'
     VerifyOtpDto:
       required:
       - email
@@ -2379,9 +2438,9 @@ components:
           type: string
         active:
           type: boolean
-        deleted:
-          type: boolean
         superAdmin:
+          type: boolean
+        deleted:
           type: boolean
     ResendOtpDto:
       required:
@@ -2435,6 +2494,8 @@ components:
           format: date-time
         inviteUsed:
           type: boolean
+        invited:
+          type: boolean
         approvedBy:
           type: string
         createdAt:
@@ -2466,6 +2527,15 @@ components:
       type: object
       properties:
         note:
+          type: string
+    InviteMemberDto:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
           type: string
     RequestAccessDto:
       required:
@@ -3099,6 +3169,32 @@ components:
           pattern: auto|cobalt|emerald|amber|rose
           type: string
         showPageImages:
+          type: boolean
+    ApiResponseSetupStatusDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/SetupStatusDto'
+        message:
+          type: string
+        code:
+          type: string
+        error:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldErrorDto'
+    SetupStatusDto:
+      type: object
+      properties:
+        setupRequired:
+          type: boolean
+        setupEnabled:
           type: boolean
     ApiResponsePublicTraceDto:
       type: object
