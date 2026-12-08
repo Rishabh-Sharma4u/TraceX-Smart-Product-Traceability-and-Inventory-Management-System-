@@ -1,5 +1,5 @@
 # TraceX — PROGRESS.md
-> Updated: 2026-10-23 (Phase 13 COMPLETE; UI/UX redesign planned, see the UI/UX Redesign section)
+> Updated: 2026-12-08 (Phases 0 to 13, the AI phase, redesign R1 to R7 and feature items 1 to 6 complete and committed; Phase 14 deployment is the last step)
 
 ---
 
@@ -36,9 +36,15 @@
 | 10.1 | Role-channel messages and record comments (S-05) | COMPLETE | 2026-10-22 | [phase-10-1](docs/progress/phase-10-1.md) |
 | 11 | AI and Google OAuth (switched on by keys) | COMPLETE | 2026-10-23 | [phase-11](docs/progress/phase-11.md) |
 | 12 | UI refinement, legal pages, favicon, documentation | COMPLETE | 2026-10-23 | [phase-12](docs/progress/phase-12.md) |
-| 13 | Testing and hardening | COMPLETE (awaiting review) | 2026-10-23 | [phase-13](docs/progress/phase-13.md) |
-| AI | Useful AI: dispatch brief (rules + AI summary), Ask TraceX, inspection assistant | COMPLETE (awaiting review; verified with a real Gemini key 2026-10-25) | 2026-10-24 | [phase-ai](docs/progress/phase-ai.md) |
-| 14 | Production preparation and deployment | NOT STARTED | | |
+| 13 | Testing and hardening | COMPLETE | 2026-10-23 | [phase-13](docs/progress/phase-13.md) |
+| AI | Useful AI: dispatch brief (rules + AI summary), Ask TraceX, inspection assistant | COMPLETE (verified with a real Gemini key 2026-10-25) | 2026-10-24 | [phase-ai](docs/progress/phase-ai.md) |
+| F1 | Product catalogue page (create and edit products, label details) | COMPLETE | 2026-10-26 | [Feature work](#feature-work-after-phase-13) |
+| F2, F3 | Label details on the QR page; shoppers report a problem | COMPLETE | 2026-10-26 | [Feature work](#feature-work-after-phase-13) |
+| F4 | Partial dispatch | COMPLETE | 2026-10-26 | [Feature work](#feature-work-after-phase-13) |
+| F5 | First-run owner setup and direct invitations | COMPLETE | 2026-10-26 | [Feature work](#feature-work-after-phase-13) |
+| F6 | Inspection assignments | COMPLETE | 2026-10-26 | [Feature work](#feature-work-after-phase-13) |
+| T1 | Final tidy: date-dependent test, review leftovers, SPEC and PROGRESS brought up to date | COMPLETE | 2026-12-08 | [Feature work](#feature-work-after-phase-13) |
+| 14 | Production preparation and deployment | NOT STARTED (planned as the last step: free hosting, CSP and security headers; no custom domain) | | |
 
 ---
 
@@ -441,21 +447,45 @@
 
 ---
 
+## Feature work after Phase 13
+
+Items picked by the team from the feature pick-list (26 Oct 2026). Each one was built with tests, the permission matrix (`docs/permission-matrix.csv`), the RBAC suite and the OpenAPI export updated in the same commit. Endpoints are listed in SPEC §6.3.
+
+| Item | Commit | What it adds | Tests after |
+|---|---|---|---|
+| Sidebar and role cards | `4ff868c`, `8282232` | Collapsible sidebar with an icon rail and the `[` shortcut; role cards instead of a dropdown on Request Access | |
+| F1 Product catalogue | `6caf678` | Products page: managers and administrators create and edit products (shelf life, dispatch priority, ingredients, allergens, storage). `POST` and `PATCH /api/v1/products`. The seed now only inserts missing products | backend 784, frontend 148 |
+| F2, F3 QR label and shopper reports | `1a86e6b` | QR page shows ingredients, allergens and storage. Shoppers can report a problem (`POST /api/v1/qr/report`, public, 5 per hour per address); the quality team is notified and resolves reports on the batch page | backend 811, frontend 153 |
+| F4 Partial dispatch | `661e3b1` | Optional `quantity` on dispatch; the batch keeps its remaining stock and stays in the queue; each shipment records its quantity | backend 816, frontend 154 |
+| F5 Setup and invitations | `18bc447` | `/setup` creates the owner account once with `TRACEX_SETUP_CODE`, then locks (`setup_lock`). Admins invite people directly from the Team page; only a super-admin can invite an Administrator | backend 844, frontend 160 |
+| F6 Inspection assignments | `0300304` | Managers assign a batch to one inspector; only that inspector or an admin may then inspect it; "Assigned to me" tab | backend 862, frontend 163 |
+
+### T1: Final tidy (2026-12-08)
+
+- `ProductAndBatchTests.testCalendarRegexPositiveLeapAndMonthEndDatesMatchTierFilters` used a batch expiring on 2026-12-31 and expected it to be Ready, so it began failing in December 2026. The date is now 2030-12-31.
+- Strict review leftovers: duplicate imports and a leftover comment removed from `AppConfig`; unused error code `DISPATCH_EXPIRED` removed (expired batches use `BATCH_EXPIRED`); the approve message no longer claims the invitation was sent (the email result is in the audit entry); CORS no longer exposes the `Authorization` header (the frontend never reads it).
+- Em dashes removed from two import messages shown on screen ("Already imported: lot ...") and from code comments.
+- SPEC.md: version 1.0; D-23 and D-24 marked resolved; test stack, seed, Docker and products described as built; new endpoints and collections added.
+- Checks: backend `862` tests, `0` failures (MongoDB 7); frontend `163` unit tests in `28` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes.
+- Still open: H11 (CSP headers) moves with deployment in Phase 14. Playwright was not re-run in this step.
+
+---
+
 ## UI/UX Redesign
 
-> Added 2026-10-23, imagery phase added 2026-10-24. **Status: R1 to R5 committed (`5224c7f`); R6 and R7 COMPLETE (awaiting review). Redesign done; only the custom domain is left on the launch checklist.** Plan: [docs/06-ui/IMAGERY.md](docs/06-ui/IMAGERY.md). Frontend only: no API contract, RBAC, route or backend changes. Design source of truth: [DESIGN.md](DESIGN.md). Evidence: [docs/06-ui/AUDIT.md](docs/06-ui/AUDIT.md), [docs/06-ui/RESEARCH.md](docs/06-ui/RESEARCH.md), [docs/screenshots/before/](docs/screenshots/before/).
+> Added 2026-10-23, imagery phase added 2026-10-24. **Status: R1 to R5 committed (`5224c7f`); R6 and R7 COMPLETE. Redesign done; only the custom domain is left on the launch checklist.** Plan: [docs/06-ui/IMAGERY.md](docs/06-ui/IMAGERY.md). Frontend only: no API contract, RBAC, route or backend changes. Design source of truth: [DESIGN.md](DESIGN.md). Evidence: [docs/06-ui/AUDIT.md](docs/06-ui/AUDIT.md), [docs/06-ui/RESEARCH.md](docs/06-ui/RESEARCH.md), [docs/screenshots/before/](docs/screenshots/before/).
 
 ### Redesign phase table
 
 | Phase | Title | Status |
 |---|---|---|
-| R1 | Tokens, core components and app shell | COMPLETE (awaiting review), [phase-r1](docs/progress/phase-r1.md) |
-| R2 | Dashboard, notifications and messages | COMPLETE (awaiting review), [phase-r2](docs/progress/phase-r2.md) |
-| R3 | Batches list, batch detail (timeline) and archived | COMPLETE (awaiting review), [phase-r3](docs/progress/phase-r3.md) |
-| R4 | Imagery: real photos, photo banners, split sign-in layout, trace photo; R4.1 public home page | COMPLETE (awaiting review), [phase-r4](docs/progress/phase-r4.md) |
-| R5 | FEFO, dispatch, inspections and import | COMPLETE (awaiting review), [phase-r5](docs/progress/phase-r5.md) |
-| R6 | Team, settings, profile, auth pages, public QR trace, legal recheck and styleguide | COMPLETE (awaiting review), [phase-r6](docs/progress/phase-r6.md) |
-| R7 | Final polish, after screenshots and launch checklist | COMPLETE (awaiting review), [phase-r7](docs/progress/phase-r7.md) |
+| R1 | Tokens, core components and app shell | COMPLETE, [phase-r1](docs/progress/phase-r1.md) |
+| R2 | Dashboard, notifications and messages | COMPLETE, [phase-r2](docs/progress/phase-r2.md) |
+| R3 | Batches list, batch detail (timeline) and archived | COMPLETE, [phase-r3](docs/progress/phase-r3.md) |
+| R4 | Imagery: real photos, photo banners, split sign-in layout, trace photo; R4.1 public home page | COMPLETE, [phase-r4](docs/progress/phase-r4.md) |
+| R5 | FEFO, dispatch, inspections and import | COMPLETE, [phase-r5](docs/progress/phase-r5.md) |
+| R6 | Team, settings, profile, auth pages, public QR trace, legal recheck and styleguide | COMPLETE, [phase-r6](docs/progress/phase-r6.md) |
+| R7 | Final polish, after screenshots and launch checklist | COMPLETE, [phase-r7](docs/progress/phase-r7.md) |
 
 ### Definition of done for every redesign phase
 
@@ -481,7 +511,7 @@
 - [x] Checker extensions from DESIGN.md §7 with tests.
 **Acceptance:** every existing page renders inside the new shell with no clipped actions at 390px; Ctrl+K opens the palette and finds a batch by code; LiveIndicator shows Reconnecting when the backend stops and Live when it returns; all checks green.
 **Tests:** unit tests for CommandPalette (keyboard, search, role filtering), LiveIndicator (state changes), ShelfLifeRail (percent, expired, dispatched, missing expiry), StatusBadge hold mapping, FilterChip, Table sort/density; axe on all new components in `test:a11y`; Playwright: palette open and navigate, mobile drawer.
-**Status:** COMPLETE (awaiting review). Backend 735, unit 131, Playwright 48, all checks green. Log: [phase-r1](docs/progress/phase-r1.md).
+**Status:** COMPLETE. Backend 735, unit 131, Playwright 48, all checks green. Log: [phase-r1](docs/progress/phase-r1.md).
 
 ### R2: Dashboard, notifications and messages
 
@@ -497,7 +527,7 @@
 - [x] Messages: ARIA tabs with message counts and a labelled tab panel, plain copy. Not done: unread dots (the API has no per-user read state for channels) and a pinned composer (kept the existing one).
 **Acceptance:** with seed data the first screen at 1366px shows all four action tiles and the next 5 to dispatch without scrolling; tiles with zero stay neutral.
 **Tests:** update `DashboardPage.test.tsx` and `e2e/phase06.spec.ts` (E2E-01) for new structure; add tests for role-aware tiles and links.
-**Status:** COMPLETE (awaiting review). Log: [phase-r2](docs/progress/phase-r2.md).
+**Status:** COMPLETE. Log: [phase-r2](docs/progress/phase-r2.md).
 
 ### R3: Batches list, batch detail (timeline) and archived
 
@@ -513,7 +543,7 @@
 - [x] Archive confirm copy names the effect.
 **Acceptance:** no wrapped batch codes or dates at 1366px; detail page answers "what happened to this batch" in one column; print preview shows a clean A4 sheet and a label.
 **Tests:** update `BatchesAndDialogs.test.tsx`, `BatchDetailPage.test.tsx`, `e2e/phase06.spec.ts` and `phase07.spec.ts`; add Timeline ordering test, debounce test, print class test.
-**Status:** COMPLETE (awaiting review). Log: [phase-r3](docs/progress/phase-r3.md).
+**Status:** COMPLETE. Log: [phase-r3](docs/progress/phase-r3.md).
 
 ### R4: Imagery (real photos, banners, split sign-in, trace photo)
 
@@ -530,7 +560,7 @@
 - [x] Photo credits section on the Privacy Policy page.
 **Acceptance:** every page shows its photo in light and dark across the 3 palettes; no text over a photo below 4.5:1; first sign-in load adds no more than 250 KB of images; Save-Data, the Page photos switch and print show no photo with zero layout shift.
 **Tests:** update `PageBackdrop.test.tsx` (banners on, manifest checks), `e2e/phase05-1.spec.ts` (picture counts, zero-shift checks on the dashboard banner), `e2e/phase05.spec.ts` (auth layout, header controls); new unit test for the extended `check:backdrops`.
-**Status:** COMPLETE (awaiting review), [phase-r4](docs/progress/phase-r4.md). `--backdrop-tint` dropped: the per-palette scrim already unifies the set.
+**Status:** COMPLETE, [phase-r4](docs/progress/phase-r4.md). `--backdrop-tint` dropped: the per-palette scrim already unifies the set.
 
 ### R5: FEFO, dispatch, inspections and import
 
@@ -543,7 +573,7 @@
 - [x] Import stepper states, human column names, error rows first, rollback confirm with counts, leave guard.
 **Acceptance:** a Failed-verdict batch can not be sent to dispatch from the UI; the override dialog names the batch that expires sooner.
 **Tests:** update `e2e/phase06.spec.ts` (dispatch), `phase08.spec.ts` (import); unit tests for hold detection and first-per-SKU logic.
-**Status:** COMPLETE (awaiting review), [phase-r5](docs/progress/phase-r5.md). Inspections date filter (B-2) and held-batch order fix (B-3) done.
+**Status:** COMPLETE, [phase-r5](docs/progress/phase-r5.md). Inspections date filter (B-2) and held-batch order fix (B-3) done.
 
 ### R6 (part 1): Team, settings, profile and styleguide
 
@@ -557,7 +587,7 @@
 - [x] Forbidden and Not found states with plain copy.
 **Acceptance:** styleguide covers every component in DESIGN.md §4 in every state.
 **Tests:** update `e2e/phase09.spec.ts`; styleguide axe test.
-**Status:** COMPLETE (awaiting review), [phase-r6](docs/progress/phase-r6.md)
+**Status:** COMPLETE, [phase-r6](docs/progress/phase-r6.md)
 
 ### R6 (part 2): Auth pages, public QR trace page and legal pages recheck
 
@@ -572,7 +602,7 @@
 - [x] Recheck favicon files and links; recheck no builder tag.
 **Acceptance:** public trace page at 390px shows product, best-before and verdict above the fold; legal pages read at 65 to 75 characters per line.
 **Tests:** update `e2e/phase05.spec.ts`, `phase05-1.spec.ts` (backdrops), `phase07.spec.ts`; `check:backdrops` updated for the reduced key set if approved.
-**Status:** COMPLETE (awaiting review), [phase-r6](docs/progress/phase-r6.md)
+**Status:** COMPLETE, [phase-r6](docs/progress/phase-r6.md)
 
 ### R7: Final polish, after screenshots and launch checklist
 
@@ -585,11 +615,11 @@
 - [x] Launch checklist below reviewed.
 **Acceptance:** AUDIT.md shows before and after for all Top 10 issues.
 **Tests:** full suite and all checks.
-**Status:** COMPLETE (awaiting review), [phase-r7](docs/progress/phase-r7.md)
+**Status:** COMPLETE, [phase-r7](docs/progress/phase-r7.md)
 
 ### Launch checklist (HARD UI RULE 9)
 
-- [ ] Custom domain connected (needs Yash: DNS and hosting)
+- Custom domain: dropped (Yash, 2026-12-08: no domain is available, so TraceX uses the free address the host gives it)
 - [x] Real favicon present and linked (`public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, linked in `index.html`; rechecked in R6)
 - [x] No "made with AI" or builder tag anywhere (rechecked in R6; checker rule added in R1)
 - [x] Privacy Policy page live (`/privacy`, rechecked in R6, contents list and photo credits)

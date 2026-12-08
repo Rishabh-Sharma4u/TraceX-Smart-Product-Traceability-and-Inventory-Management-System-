@@ -739,7 +739,7 @@ public class InspectionAndDispatchTests {
         Batch kmgcLate = saveBatch("TX-KMGC-LATE", "KMGC", "Kashmiri Garlic Cloves",
                 now.minus(5, ChronoUnit.DAYS), now.plus(15, ChronoUnit.DAYS), "ACTIVE", false);
 
-        // SKU RHSLT: two batches with identical expiryDate (25 days) — later than KMGC's 5 days!
+        // SKU RHSLT: two batches with identical expiryDate (25 days), later than KMGC's 5 days!
         Instant sharedExpiry = now.plus(25, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MILLIS);
         Batch rhsltTie1 = saveBatch("TX-RHSLT-TIE1", "RHSLT", "Raw Himalayan Salt",
                 now.minus(5, ChronoUnit.DAYS), sharedExpiry, "ACTIVE", false);

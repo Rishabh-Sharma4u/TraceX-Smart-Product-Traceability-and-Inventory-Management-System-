@@ -1,6 +1,6 @@
 # Redesign Phase R3: Batches list, batch detail and archived
 
-> Date: 2026-10-24. Not committed (Yash commits). Builds on the uncommitted R1 and R2 work.
+> Date: 2026-10-24. Committed as `5224c7f`. Builds on the uncommitted R1 and R2 work.
 
 ## Backend request B-2 (batches part)
 

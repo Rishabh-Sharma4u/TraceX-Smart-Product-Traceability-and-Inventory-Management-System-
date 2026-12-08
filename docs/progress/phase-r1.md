@@ -1,6 +1,6 @@
 # Redesign Phase R1: Tokens, core components and app shell
 
-> Date: 2026-10-23. Baseline: commit `2587835`. Not committed (Yash commits).
+> Date: 2026-10-23. Baseline: commit `2587835`. Committed as `5224c7f`.
 > Backup before any change: `_local-archive/frontend-backup-2026-10-23-pre-redesign/` (git-ignored, see its `RESTORE.txt`).
 > Defaults used while the four questions in DESIGN.md §2 are open: system fonts kept (no D-25 yet), page photos kept (D-20 unchanged), no backend changes (B-1, B-2 not done).
 

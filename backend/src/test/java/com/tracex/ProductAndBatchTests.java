@@ -1301,15 +1301,15 @@ public class ProductAndBatchTests {
     }
 
     @Test
-    @DisplayName("Item 4.1: Positive calendar dates 2028-02-29, 2000-02-29, and 2026-12-31 match ISO_LOCAL_DATE_REGEX and match their tier filters")
+    @DisplayName("Item 4.1: Positive calendar dates 2028-02-29, 2000-02-29, and 2030-12-31 match ISO_LOCAL_DATE_REGEX and match their tier filters")
     void testCalendarRegexPositiveLeapAndMonthEndDatesMatchTierFilters() throws Exception {
         assertThat("2028-02-29".matches(BatchFreshness.ISO_LOCAL_DATE_REGEX)).isTrue();
         assertThat("2000-02-29".matches(BatchFreshness.ISO_LOCAL_DATE_REGEX)).isTrue();
-        assertThat("2026-12-31".matches(BatchFreshness.ISO_LOCAL_DATE_REGEX)).isTrue();
+        assertThat("2030-12-31".matches(BatchFreshness.ISO_LOCAL_DATE_REGEX)).isTrue();
 
         org.bson.types.ObjectId id2028 = new org.bson.types.ObjectId();
         org.bson.types.ObjectId id2000 = new org.bson.types.ObjectId();
-        org.bson.types.ObjectId id2026 = new org.bson.types.ObjectId();
+        org.bson.types.ObjectId id2030 = new org.bson.types.ObjectId();
 
         try {
             Document d2028 = new Document("_id", id2028)
@@ -1344,23 +1344,23 @@ public class ProductAndBatchTests {
                     .append("isDeleted", false)
                     .append("createdAt", new Date());
 
-            Document d2026 = new Document("_id", id2026)
-                    .append("batchCode", "TX-POS-2026-12-31")
+            Document d2030 = new Document("_id", id2030)
+                    .append("batchCode", "TX-POS-2030-12-31")
                     .append("sku", "WBJC")
                     .append("productName", "Wild Berry Juice Concentrate")
-                    .append("sourceLotCode", "LOT-POS-2026")
+                    .append("sourceLotCode", "LOT-POS-2030")
                     .append("farmerName", "Pos Farmer")
                     .append("village", "Pos Village")
                     .append("quantityProduced", 25)
                     .append("unit", "Kg")
                     .append("yieldPercent", 80.0)
                     .append("packDate", "2026-09-01")
-                    .append("expiryDate", "2026-12-31")
+                    .append("expiryDate", "2030-12-31")
                     .append("lifecycleState", "ACTIVE")
                     .append("isDeleted", false)
                     .append("createdAt", new Date());
 
-            mongoTemplate.getCollection("batches").insertMany(List.of(d2028, d2000, d2026));
+            mongoTemplate.getCollection("batches").insertMany(List.of(d2028, d2000, d2030));
 
             MvcResult expiredRes = mockMvc.perform(get("/api/v1/batches?status=EXPIRED&limit=200")
                             .header("Authorization", "Bearer " + adminToken()))
@@ -1380,7 +1380,7 @@ public class ProductAndBatchTests {
             for (JsonNode n : objectMapper.readTree(readyRes.getResponse().getContentAsString()).path("data").path("data")) {
                 readyCodes.add(n.path("batchCode").asText());
             }
-            assertThat(readyCodes).contains("TX-POS-2028-02-29", "TX-POS-2026-12-31");
+            assertThat(readyCodes).contains("TX-POS-2028-02-29", "TX-POS-2030-12-31");
 
             MvcResult excRes = mockMvc.perform(get("/api/v1/batches?status=EXCEPTION&limit=200")
                             .header("Authorization", "Bearer " + adminToken()))
@@ -1390,9 +1390,9 @@ public class ProductAndBatchTests {
             for (JsonNode n : objectMapper.readTree(excRes.getResponse().getContentAsString()).path("data").path("data")) {
                 excCodes.add(n.path("batchCode").asText());
             }
-            assertThat(excCodes).doesNotContain("TX-POS-2028-02-29", "TX-POS-2000-02-29", "TX-POS-2026-12-31");
+            assertThat(excCodes).doesNotContain("TX-POS-2028-02-29", "TX-POS-2000-02-29", "TX-POS-2030-12-31");
         } finally {
-            mongoTemplate.getCollection("batches").deleteMany(new Document("_id", new Document("$in", List.of(id2028, id2000, id2026))));
+            mongoTemplate.getCollection("batches").deleteMany(new Document("_id", new Document("$in", List.of(id2028, id2000, id2030))));
         }
     }
 

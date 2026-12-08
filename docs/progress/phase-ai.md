@@ -1,6 +1,6 @@
 # AI Phase: Useful AI (dispatch brief, Ask TraceX, inspection assistant)
 
-> Date: 2026-10-24. Not committed (Yash commits). Builds on `88d25d3`. Requested by Yash: the course requires AI, and it must be useful.
+> Date: 2026-10-24. Committed as `4d7a943`. Builds on `88d25d3`. Requested by Yash: the course requires AI, and it must be useful.
 
 ## The rule for all three features
 

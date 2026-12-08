@@ -1,6 +1,6 @@
 # Redesign Phase R7: Final polish, before/after and launch check
 
-> Date: 2026-10-24. Not committed (Yash commits). Builds on commit `5224c7f` plus the uncommitted R6 work. Frontend and docs only.
+> Date: 2026-10-24. Committed as `88d25d3`. Builds on commit `5224c7f` plus the uncommitted R6 work. Frontend and docs only.
 
 ## Re-audit
 

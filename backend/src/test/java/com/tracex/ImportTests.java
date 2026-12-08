@@ -257,7 +257,7 @@ public class ImportTests {
                 .andExpect(jsonPath("$.data.preview[0].insertKey").value("TEST-IMP-SKU|LOT-NEW-01|2026-10-02"))
                 .andExpect(jsonPath("$.data.preview[1].rowNumber").value(3))
                 .andExpect(jsonPath("$.data.preview[1].verdict").value("skip"))
-                .andExpect(jsonPath("$.data.preview[1].reason").value("Already imported — lot LOT-EXISTING-01 / TEST-IMP-SKU / 2026-10-01"))
+                .andExpect(jsonPath("$.data.preview[1].reason").value("Already imported: lot LOT-EXISTING-01 / TEST-IMP-SKU / 2026-10-01"))
                 .andExpect(jsonPath("$.data.preview[1].insertKey").isEmpty())
                 .andExpect(jsonPath("$.data.preview[2].rowNumber").value(4))
                 .andExpect(jsonPath("$.data.preview[2].verdict").value("skip"))

@@ -1,6 +1,6 @@
 # Redesign Phase R4: Imagery
 
-> Date: 2026-10-24. Not committed (Yash commits). Builds on the uncommitted R1 to R3 work. Plan: [IMAGERY.md](../06-ui/IMAGERY.md).
+> Date: 2026-10-24. Committed as `5224c7f`. Builds on the uncommitted R1 to R3 work. Plan: [IMAGERY.md](../06-ui/IMAGERY.md).
 
 ## Yash's answers
 

@@ -57,7 +57,7 @@ export { isValidBusinessDate as isValidIsoDateString };
 
 /**
  * Formats a "YYYY-MM-DD" date-only string strictly by parsing the year, month, and day
- * components directly—never via `new Date(dateStr)` timezone conversion.
+ * components directly, never via `new Date(dateStr)` timezone conversion.
  */
 export function formatBusinessDate(
   dateStr: string | null | undefined,

@@ -874,7 +874,7 @@
   pointer-events: none;
 }
 
-/* Variant: banner — 112px mobile (<640px), 144px tablet (640-1023px), 176px desktop (>=1024px) */
+/* Variant: banner: 112px mobile (<640px), 144px tablet (640-1023px), 176px desktop (>=1024px) */
 .backdropBanner {
   position: relative;
   width: 100%;
@@ -910,7 +910,7 @@
   padding: var(--space-4) var(--space-6);
 }
 
-/* Variant: side — 96px band (<640px), 160px band (640-1023px), 55% left column (>=1024px) */
+/* Variant: side: 96px band (<640px), 160px band (640-1023px), 55% left column (>=1024px) */
 .backdropSide {
   display: flex;
   flex-direction: column;
@@ -989,7 +989,7 @@
   }
 }
 
-/* Variant: full — full-bleed photo behind a solid content panel */
+/* Variant: full: full-bleed photo behind a solid content panel */
 .backdropFull {
   position: relative;
   width: 100%;

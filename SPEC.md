@@ -1,6 +1,6 @@
 # TraceX — System Specification (SPEC.md)
-> Version: 0.3 (Phase 8.0 — import reference extraction, §3.7 Bulk Import, D-23 & D-24 proposed)
-> Last updated: 2026-10-06
+> Version: 1.0 (final build: Phases 0 to 13, the AI phase, UI redesign R1 to R7 and feature items 1 to 6)
+> Last updated: 2026-12-08
 
 ---
 
@@ -44,7 +44,7 @@ TraceX is a batch-traceability and inventory-management system for an organic fo
 - **Backend**: Java 21 / Spring Boot 3, Spring Security 6, Spring Data MongoDB, Spring Mail
 - **Database**: MongoDB Atlas, database `tracex_fresh`
 - **Frontend**: Vite + React 18 + TypeScript
-- **Tests**: JUnit 5, Testcontainers (backend); Vitest, Playwright (frontend/E2E)
+- **Tests**: JUnit 5 and Spring MockMvc against a local MongoDB (backend, MongoDB 7 service in CI); Vitest, Playwright (frontend/E2E)
 - **Deployment**: Firebase Hosting (frontend), Render with Docker (backend), MongoDB Atlas
 
 ### Scope In
@@ -328,7 +328,7 @@ Dispatch executes a single atomic `findAndModify` on `batches` matching `{ _id: 
 1. `GET /api/v1/import/schema`: Returns the 9 canonical import columns (`productSku`, `productName`, `sourceLotCode`, `farmerName`, `village`, `quantityProduced`, `unit`, `yieldPercent`, `packDate`), `maxChunkRows: 500`, and `dedupeRule: "Source Lot Code + Product SKU + Pack Date"`.
 2. `POST /api/v1/import/map-headers`: Accepts `{ headers: string[] }`, normalises each header (`toLowerCase().replace(/[^a-z0-9]/g, '')`), matches against each column's `key`, `label`, and `aliases` in order without reusing a sheet header, and returns `{ mapping: Record<string, string>, unmappedRequired: string[] }` (`productSku` is removed from `unmappedRequired` when `productName` is mapped).
 3. `POST /api/v1/import/validate`: Dry-run validation and deduplication over a chunk of rows (`1..500` rows per request) with optional `priorKeys: string[]` carried from earlier preview chunks. Returns `{ summary: { total, insert, skip, error }, preview: [...] }` with zero database writes. Every row with `verdict == "insert"` includes `insertKey` (`SKU|LOT|YYYY-MM-DD`) so the client can pass accumulated keys as `priorKeys` on subsequent chunks; preview items never include `farmerName`.
-4. `POST /api/v1/import/commit`: Commits a chunk of rows (`1..500` rows per request) within a maximum job cap of **10,000 rows per job**. Creates or updates an `ImportJob` (`importjobs` collection) and creates valid non-duplicate batches via `BatchService` (`D-23`, `Proposed`).
+4. `POST /api/v1/import/commit`: Commits a chunk of rows (`1..500` rows per request) within a maximum job cap of **10,000 rows per job**. Creates or updates an `ImportJob` (`importjobs` collection) and creates valid non-duplicate batches via `BatchService` (`D-23`, Resolved).
 5. `GET /api/v1/import`: Lists recent `ImportJob` summaries (newest first, up to 25, without `rowErrors` or `insertedBatchIds`), lazily transitioning any stale `"running"` jobs first.
 6. `GET /api/v1/import/:id`: Returns full `ImportJob` detail including `rowErrors` (`{ rowNumber, field, message, sourceLotCode }`, capped at `200` stored errors with `rowErrorsTruncated` flag), lazily transitioning the job if it is stale `"running"`.
 7. `POST /api/v1/import/:id/rollback`: Soft-deletes batches inserted by the job (`D-24`), returning `{ archived, alreadyArchived }`. Only the user who ran the job, an `admin`, or a super-admin may roll it back; anyone else gets `403 RBAC_INSUFFICIENT`, because rollback archives batches and direct archive is admin-only (Phase 8.2).
@@ -340,8 +340,8 @@ Dispatch executes a single atomic `findAndModify` on `batches` matching `{ _id: 
 - **Stuck `"running"` jobs**: `ImportJob` tracks `updatedAt` (updated on job creation and each chunk commit). A `"running"` job with no update for `tracex.import.stale-running-minutes` (default `15`, overridable in tests, evaluated against the injected `Clock` bean) is lazily marked `"failed"` with `finishedAt` set whenever `list`, `detail`, `commit`, or `rollback` is called (no background scheduler).
 - **Final job status rule**: Skipped rows never count as errors. When a job finishes (`isFinal == true`), `status` is set to `"failed"` **only** when `inserted == 0 && errored > 0`; otherwise `status` is `"done"` (including an all-duplicate file where `inserted == 0`, `skipped == N`, and `errored == 0`).
 
-**Validation & Batch Creation Code Path (`D-11`, `D-16`, `D-17`, `D-22`, `D-23` `Proposed`)**:
-- **Single creation path (`D-23`, `Proposed`)**: Import commit creates every batch through the same `BatchService` creation code path as `POST /api/v1/batches`, never by writing batch documents directly to MongoDB. Row validation reuses the existing batch field validators with no copied validation rules:
+**Validation & Batch Creation Code Path (`D-11`, `D-16`, `D-17`, `D-22`, `D-23` Resolved)**:
+- **Single creation path (`D-23`, Resolved)**: Import commit creates every batch through the same `BatchService` creation code path as `POST /api/v1/batches`, never by writing batch documents directly to MongoDB. Row validation reuses the existing batch field validators with no copied validation rules:
   - `productSku` (or case-insensitive exact `productName` fallback) must resolve to an active catalogue `Product` passing the product contract (`baseShelfLifeDays >= 1`).
   - `sourceLotCode` (uppercased), `farmerName`, and `village`: required non-blank trimmed strings (`sourceLotCode` and `village` max 100 chars; `farmerName` max 200 chars).
   - `quantityProduced`: finite number `>= 1` (commas stripped).
@@ -358,10 +358,10 @@ Dispatch executes a single atomic `findAndModify` on `batches` matching `{ _id: 
 **Deduplication & Cross-Chunk Row Verdicts**:
 - Dedupe policy is **skip-not-upsert** (`ImportJob.updated` is always `0`).
 - Composite dedupe key (`insertKey`): `${product.sku.toUpperCase()}|${sourceLotCode.toUpperCase()}|${packDate}` (`packDate` formatted as `"YYYY-MM-DD"`).
-- Active (`isDeleted: false`) batches in MongoDB matching the composite key cause the row to receive `verdict: "skip"` (`"Already imported — lot <lot> / <sku> / <YYYY-MM-DD>"`). Archived/rolled-back (`isDeleted: true`) batches do **not** block re-importing.
+- Active (`isDeleted: false`) batches in MongoDB matching the composite key cause the row to receive `verdict: "skip"` (`"Already imported: lot <lot> / <sku> / <YYYY-MM-DD>"`). Archived/rolled-back (`isDeleted: true`) batches do **not** block re-importing.
 - Duplicate rows within the same chunk or matching `priorKeys` sent from earlier `/validate` chunks receive `verdict: "skip"` (`"Duplicate of an earlier row in this file (same lot, product and pack date)"`). `/commit` needs no `priorKeys` because earlier chunks are already saved in MongoDB and caught by the active-batch (`isDeleted: false`) lookup.
 
-**Rollback Semantics (`D-24`, `Proposed`)**:
+**Rollback Semantics (`D-24`, Resolved)**:
 - `POST /api/v1/import/:id/rollback` soft-deletes **only** the batches inserted by that job (`insertedBatchIds`). Batches in `insertedBatchIds` that are already archived (`isDeleted: true`) are skipped (`alreadyArchived` count), and the remaining active batches are archived via `BatchService.archiveBatch` (the same operation as `DELETE /api/v1/batches/{id}`) with delete reason `"Import rollback <jobId>"`, returning `{ archived, alreadyArchived }` and recording a job-level `IMPORT_ROLLED_BACK` audit entry.
 - Rollback **never hard-deletes** batches, **does not undo updates made to existing batches**, and is not claimed to be a multi-document database transaction: it checks all preconditions across the job and all `insertedBatchIds` first, and only then archives active batches.
 - Rollback is allowed for jobs with `status == "done"` **or** `status == "failed"` (including a stuck `"running"` job lazily transitioned to `"failed"`) that have a non-empty `insertedBatchIds`. Rollback returns HTTP `409 CONFLICT` (changing nothing) when:
@@ -408,6 +408,8 @@ Fields (confirmed from `Batch.model.js`):
 `productId`, `productName`, `sku`, `sourceLotCode`, `farmerName`, `village`, `quantityProduced`, `unit` (Kg/Units/Liters), `yieldPercent` (0–100), `batchCode` (unique), `packDate` (`LocalDate`, stored in MongoDB and serialized in JSON as `"YYYY-MM-DD"` string via `BatchLocalDateValueConverter` per D-17), `expiryDate` (`LocalDate`, stored in MongoDB and serialized in JSON as `"YYYY-MM-DD"` string via `BatchLocalDateValueConverter` per D-17), `dataSource` (predicted/fallback), `shelfLifeSource` (predicted/base/manual), `lifecycleState` (`ACTIVE`/`DISPATCHED`; runtime `status` is derived per D-16 as one of `EXPIRED`, `URGENT`, `WARNING`, `READY`, `EXCEPTION`, `DISPATCHED`), `priorityScore` (display only), `qrCodeDataUrl`, `qrAbsoluteUrl`, `traceToken` (unique sparse index), `qualityCheck.{status, rating, inspectedAt, inspectorName}`, `dispatchDate` (`LocalDate`, stored in MongoDB and serialized in JSON as `"YYYY-MM-DD"` string via `BatchLocalDateValueConverter` per D-17), `buyerName`, `dispatchHistory[]`, `traceabilityNote`, `createdBy`, `noteHistory[]`, `isDeleted`, `deletedAt`, `deletedBy`, `deleteNote`, `createdAt`, `updatedAt`.
 
 Indexes: `batchCode` (unique), `sku`, `isDeleted+lifecycleState+expiryDate`, `traceToken` (unique, sparse).
+
+Added after Phase 13: `quantityDispatched` (partial dispatch; the batch stays `ACTIVE` until nothing is left, and each `dispatchHistory[]` entry records its `quantity`) and `inspectorAssignment` (`userId`, `username`, `name`, `assignedBy`, `assignedAt`; when set, only that inspector or an administrator may record the inspection).
 
 #### `inspections`
 Fields (confirmed from `Inspection.model.js` lines 17–79):
@@ -487,14 +489,20 @@ Append-only log for security-sensitive events: role changes, user deletions, sup
 #### `dispatches` (new in rebuild — stored as `dispatchHistory[]` on `batches`)
 Dispatch events and out-of-order dispatch overrides are stored as a subdocument array `dispatchHistory[]` on the `Batch` document (mirroring `noteHistory[]`), rather than a separate collection. Fields per entry: `dispatchedBy`, `dispatchedAt` (`Instant`), `buyerName`, `dispatchDate` (`LocalDate`, `"YYYY-MM-DD"` string via `BatchLocalDateValueConverter` per D-17), `overrideReason`, `outOfOrder`.
 
-#### `products` (shared read-only collection)
-Fields include `productName`, `sku`, `baseShelfLifeDays`, `predictedShelfLifeDays`, `predictedExpiryTemplate`, `riskLevel`. (Inferred from `batches.controller.js` and `productContract.js`.)
+#### `products` (editable catalogue)
+Fields: `productName`, `sku` (unique, fixed after creation), `category`, `baseShelfLifeDays`, `predictedShelfLifeDays`, `predictedExpiryTemplate`, `riskLevel`, and label details `ingredients`, `allergens[]`, `storageInstructions`, plus `createdAt` and `updatedAt`. Managers and administrators create and edit products on the Products page; changes apply to batches created afterwards.
+
+#### `productreports` (shopper reports)
+A problem reported from the public QR page: `batchId`, `batchCode`, `productName`, `category`, `message`, optional `contact`, `status` (open or resolved), `ipHash` (keyed hash, never the raw address), `createdAt`, `resolvedAt`, `resolvedByName`, `resolutionNote`.
+
+#### `setup_lock`
+One document written when first-run setup creates the owner account; while it exists `/setup` stays closed.
 
 ### Soft-Delete Convention
 All user-facing collections use `isDeleted: Boolean (default false)` + `deletedAt: Date` + `deletedBy: String` + `deleteNote: String`.
 
 ### Seed Strategy
-Seed scripts for dev, test, and demo data live in `backend/src/main/resources/seed/` (Spring) or a `seed/` CLI directory. Separate seed profiles for `tracex_fresh_dev` and `tracex_fresh_test`.
+Seed data is created at startup by `service/SeedRunner.java` when seeding is on (the `dev`, `test` and `e2e` profiles, or `SEED_ENABLED=true`). There is no separate seed directory. Products are inserted only if missing, so edits made on the Products page survive a restart.
 
 ---
 
@@ -651,7 +659,6 @@ All responses use `/api/v1/` prefix.
 | `NOT_FOUND` | 404 | Resource not found |
 | `CONFLICT` | 409 | Duplicate or state conflict |
 | `DISPATCH_OUT_OF_ORDER` | 409 | Batch is not next in FEFO queue; override required |
-| `DISPATCH_EXPIRED` | 409 | Expired batch cannot be dispatched |
 | `BATCH_EXPIRED` | 409 | Batch is expired (`daysUntilExpiry <= 0`) and cannot be dispatched |
 | `QUALITY_HOLD` | 409 | Batch latest inspection verdict is `FAILED`; dispatch blocked (D-19) |
 | `VALIDATION_ERROR` | 422 | Request body failed validation |
@@ -822,18 +829,45 @@ Fields explicitly omitted: `farmerName`, `qrCodeDataUrl`, `priorityScore`, `trac
 | PATCH | /api/v1/notifications/:id/read | Bearer | any | Marks it read for the caller only; `404 NOT_FOUND` if it is not addressed to the caller |
 | PATCH | /api/v1/notifications/read-all | Bearer | any | Returns `{ marked }` |
 
-#### AI Audit
+#### AI Features
 
 | Method | Path | Auth | Min Role | Notes |
 |--------|------|------|----------|-------|
 | GET | /api/v1/ai/status | Bearer | any | `{ enabled, providers }` so the UI can hide the audit when no key is set (Phase 11) |
-| POST | /api/v1/ai/dispatch-audit | Bearer | any | Rate-limited 5 per 15 minutes per user. Sends the FEFO queue and expired batches with `village` but never `farmerName` (D-9); Gemini first, NVIDIA on failure; answers cached for `GEMINI_CACHE_TTL_HOURS` (4) unless `?refresh=true`; batch codes the model invents are dropped and expired batches are never dispatch picks; `503 AI_UNAVAILABLE` with no key or when every provider fails (Phase 11) |
+| POST | /api/v1/ai/dispatch-audit | Bearer | any | Dispatch brief (AI phase). `?ai=false` returns the rule facts only (ship next per product, needs attention, on hold, expired, quality warnings) with no model call. `?ai=true[&refresh=true]` adds a model summary and patterns; 5 model calls per 15 minutes per user. The prompt includes each batch's latest verdict and `village` but never `farmerName` (D-9); Gemini first (ordered `GEMINI_MODELS` list), NVIDIA on failure; any batch code the model invents is dropped; the cache follows a fingerprint of the data, so any dispatch, inspection, new batch or archive needs a new summary. Facts still return when the model is off or fails |
+| POST | /api/v1/ai/ask | Bearer | any | Ask TraceX: the model only proposes a batch filter; the server checks it and returns up to 10 real batches. 20 per 15 minutes per user; `503 AI_UNAVAILABLE` with no key |
+| POST | /api/v1/ai/inspection-draft | Bearer | quality-inspector, admin, super-admin | Inspection assistant: notes to a draft the inspector reviews before saving. 20 per 15 minutes per user; `503 AI_UNAVAILABLE` with no key |
 
 #### Products
 
-| Method | Path | Auth | Min Role |
-|--------|------|------|----------|
-| GET | /api/v1/products | Bearer | any |
+| Method | Path | Auth | Min Role | Notes |
+|--------|------|------|----------|-------|
+| GET | /api/v1/products | Bearer | any | |
+| POST | /api/v1/products | Bearer | manager | SKU must be unique |
+| PATCH | /api/v1/products/:id | Bearer | manager | SKU fixed; changes apply to batches created afterwards |
+
+#### Shopper Reports
+
+| Method | Path | Auth | Min Role | Notes |
+|--------|------|------|----------|-------|
+| POST | /api/v1/qr/report | **public** | — | Report a problem by trace token; rate-limited per IP (`tracex.rate-limit.report`, 5 per hour); contact optional; notifies quality, managers and admins |
+| GET | /api/v1/batches/:id/reports | Bearer | factory-manager, quality-inspector, manager, admin | Shopper reports on one batch |
+| PATCH | /api/v1/product-reports/:id/resolve | Bearer | quality-inspector, manager, admin | Close a report with a note |
+
+#### First-run Setup and Invitations
+
+| Method | Path | Auth | Min Role | Notes |
+|--------|------|------|----------|-------|
+| GET | /api/v1/setup/status | **public** | — | `true` only while no owner exists and `TRACEX_SETUP_CODE` is set |
+| POST | /api/v1/setup | **public** | — | Creates the owner (super-admin) with the setup code, then locks for good |
+| POST | /api/v1/auth/requests/invite | Bearer | admin | Invite a person directly; same 48-hour link and email code as an approved request; only a super-admin may invite an Administrator |
+
+#### Inspection Assignments
+
+| Method | Path | Auth | Min Role | Notes |
+|--------|------|------|----------|-------|
+| GET | /api/v1/batches/inspectors | Bearer | manager | Active quality inspectors for the assign picker |
+| PATCH | /api/v1/batches/:id/inspector | Bearer | manager | Give a batch to one inspector or clear it; `GET /api/v1/batches?assignedTo=me` lists an inspector's batches |
 
 #### Dashboard Summary (`D-21` — Resolved)
 
@@ -894,7 +928,7 @@ Forwarded headers are handled exclusively through Spring Boot's `server.forward-
 
 ### Upload Rules (Bulk Import)
 - Max request body for commit: 500 rows per chunk (confirmed from `import.controller.js` line 40).
-- Max total file rows: **Proposed** 10,000 rows across all chunks per job.
+- Max total file rows: 10,000 rows across all chunks per job.
 - Accepted formats: CSV only (D-5 resolved as CSV only; XLSX excluded from scope).
 - No file ever touches disk: client sends pre-parsed JSON rows. Source: `import.controller.js` lines 7–9.
 
@@ -999,16 +1033,14 @@ New database: **`tracex_fresh`** (D-8). Avoids MongoDB error 13297 (`DatabaseDif
 ## §9 — Test Strategy
 
 ### Stack
-- **Backend unit tests**: JUnit 5, Mockito
-- **Backend integration tests**: JUnit 5 + Testcontainers (real MongoDB in Docker)
+- **Backend tests**: JUnit 5 and Spring MockMvc, run against a real local MongoDB (`tracex_fresh_test`); GitHub Actions starts a MongoDB 7 service. No Testcontainers or Mockito; AI providers are replaced by fake beans in tests
 - **Frontend unit tests**: Vitest
 - **E2E tests**: Playwright
 
 ### Naming Convention
 | Test type | Suffix | Location |
 |-----------|--------|---------|
-| Unit | `*Test.java` | `src/test/java/…` |
-| Integration | `*IT.java` | `src/test/java/…` |
+| Backend | `*Test.java` or `*Tests.java` | `src/test/java/…` |
 | Frontend unit | `*.test.ts(x)` | `src/` beside the component |
 | E2E | `*.spec.ts` | `e2e/` |
 
@@ -1079,14 +1111,14 @@ See `docs/traceability.md` for the full requirement-to-test map.
 - **Database**: MongoDB Atlas
 
 ### Docker
-New build provides `Dockerfile` and `docker-compose.yml` for local dev and Render deployment. Rate limiting uses in-memory counters (acceptable for single-container Render deployments; no external cache required).
+New build provides a backend `Dockerfile` (prod profile) for deployment. There is no `docker-compose.yml`: local development uses a local MongoDB. Rate limiting uses in-memory counters (acceptable for single-container Render deployments; no external cache required).
 
 ### Runbook Outline
 1. Set all required env vars (see §8.1).
 2. Run `mvn package -DskipTests` → produces `tracex-backend-1.0.0-SNAPSHOT.jar`.
 3. Start: `java -jar target/tracex-backend-1.0.0-SNAPSHOT.jar --spring.profiles.active=prod`.
 4. Seed: configure `SEED_ENABLED=true` and `SEED_DEFAULT_PASSWORD` (min 12 chars). `dev` and `test` profiles seed automatically; `prod` seeds only when `SEED_ENABLED=true`.
-5. Set super-admin: the initial super-admin is promoted directly in MongoDB via `mongosh` per `docs/deployment-runbook.md` (no API endpoint can promote super-admin).
+5. Create the owner: set `TRACEX_SETUP_CODE` and open `/setup` once; it creates the super-admin account and then locks for good (`setup_lock` collection). Promoting a user in MongoDB with `mongosh` per `docs/deployment-runbook.md` still works as a fallback.
 6. Verify: `GET /actuator/health` → `{ "status": "UP" }`.
 
 ---

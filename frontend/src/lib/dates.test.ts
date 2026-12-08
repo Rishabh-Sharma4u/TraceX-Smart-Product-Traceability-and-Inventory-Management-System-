@@ -6,7 +6,7 @@ import {
   parseBusinessDateParts
 } from './dates';
 
-describe('src/lib/dates.ts — Business Date & Timestamp Formatting (D-17, Part A)', () => {
+describe('src/lib/dates.ts: Business Date & Timestamp Formatting (D-17, Part A)', () => {
   it('validates canonical YYYY-MM-DD calendar strings and rejects invalid dates', () => {
     expect(isValidBusinessDate('2026-10-09')).toBe(true);
     expect(isValidBusinessDate('2024-02-29')).toBe(true);

@@ -52,7 +52,7 @@ public class AccessRequestController {
             @AuthenticationPrincipal UserPrincipal principal) {
         AccessRequestSummaryDto approved = accessRequestService.approveRequest(id, principal.getUser());
         String requestId = RequestIdContext.getOrCreate();
-        return ResponseEntity.ok(ApiResponse.ok(approved, "Access request approved and invitation dispatched", requestId));
+        return ResponseEntity.ok(ApiResponse.ok(approved, "Access request approved", requestId));
     }
 
     @PostMapping("/{id}/reject")

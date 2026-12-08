@@ -1,6 +1,6 @@
 # Redesign Phase R2: Dashboard, notifications and messages (plus R1 follow-ups)
 
-> Date: 2026-10-24. Baseline: commit `2587835` plus the uncommitted R1 work. Not committed (Yash commits).
+> Date: 2026-10-24. Baseline: commit `2587835` plus the uncommitted R1 work. Committed as `5224c7f`.
 > Yash's answers on 2026-10-23: IBM Plex yes (D-25); photos only on sign-in and QR pages, "for now but might change" (D-20 change); backend requests B-1 and B-2 "if you want". B-1 is done here; B-2 (date filters) is planned for R3 and R4.
 
 ## R1 follow-ups

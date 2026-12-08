@@ -202,7 +202,7 @@ test.describe('Phase 7 E2E Verification Suite (QR & Public Trace)', () => {
 
     await incognito.close();
 
-    // 3. Reload batch detail page — Scans total must now be 1
+    // 3. Reload batch detail page: Scans total must now be 1
     await page.reload();
     await expect(page.getByTestId('scans-total')).toHaveText('1');
     await expect(page.getByTestId('scans-source-buyer')).toHaveText('1');

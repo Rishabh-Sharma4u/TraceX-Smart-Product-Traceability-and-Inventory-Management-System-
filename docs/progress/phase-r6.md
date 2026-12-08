@@ -1,6 +1,6 @@
 # Redesign Phase R6: Team, settings, profile, forbidden, QR trace, legal and styleguide
 
-> Date: 2026-10-24. Not committed (Yash commits). Builds on commit `5224c7f` (R1 to R5). Frontend only; no API or backend change.
+> Date: 2026-10-24. Committed as `88d25d3`. Builds on commit `5224c7f` (R1 to R5). Frontend only; no API or backend change.
 
 ## Team (`/team`)
 

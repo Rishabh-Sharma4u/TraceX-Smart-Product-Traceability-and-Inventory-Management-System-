@@ -67,7 +67,7 @@ export function buildPermissionsTypeScript(csvContent) {
 
   const lines = [
     '/**',
-    ' * AUTO-GENERATED FILE — DO NOT EDIT MANUALLY.',
+    ' * AUTO-GENERATED FILE. DO NOT EDIT MANUALLY.',
     ' * Source of truth: docs/permission-matrix.csv',
     ' * Regenerate via: npm run gen:permissions',
     ' * Verify drift via: npm run check:permissions-drift',

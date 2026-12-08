@@ -1,6 +1,6 @@
 # Redesign Phase R5: Dispatch queue, dispatch dialog, inspections and import
 
-> Date: 2026-10-24. Not committed (Yash commits). Builds on the uncommitted R1 to R4 work.
+> Date: 2026-10-24. Committed as `5224c7f`. Builds on the uncommitted R1 to R4 work.
 
 ## Dispatch queue (`/fefo`)
 

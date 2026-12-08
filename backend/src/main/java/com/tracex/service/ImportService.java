@@ -666,7 +666,7 @@ public class ImportService {
             throw new ValidationException("rows", "No rows supplied");
         }
         if (rows.size() > MAX_CHUNK_ROWS) {
-            throw new ValidationException("rows", "Too many rows in one request — send at most 500 per chunk");
+            throw new ValidationException("rows", "Too many rows in one request. Send at most 500 per chunk");
         }
     }
 
@@ -841,7 +841,7 @@ public class ImportService {
 
             if (existingKeys.contains(key)) {
                 row.verdict = "skip";
-                row.reason = "Already imported — lot " + row.sourceLotCode + " / " + row.product.getSku() + " / " + row.packDate;
+                row.reason = "Already imported: lot " + row.sourceLotCode + " / " + row.product.getSku() + " / " + row.packDate;
             } else if (seenInFile.contains(key)) {
                 row.verdict = "skip";
                 row.reason = "Duplicate of an earlier row in this file (same lot, product and pack date)";
