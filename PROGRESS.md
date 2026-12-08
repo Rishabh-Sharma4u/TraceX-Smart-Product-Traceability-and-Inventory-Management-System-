@@ -463,6 +463,7 @@ Items picked by the team from the feature pick-list (26 Oct 2026). Each one was 
 | F5 Setup and invitations | `18bc447` | `/setup` creates the owner account once with `TRACEX_SETUP_CODE`, then locks (`setup_lock`). Admins invite people directly from the Team page; only a super-admin can invite an Administrator | backend 844, frontend 160 |
 | F6 Inspection assignments | `0300304` | Managers assign a batch to one inspector; only that inspector or an admin may then inspect it; "Assigned to me" tab | backend 862, frontend 163 |
 | F7, F8 Activity log and lot family | `aa3abd1` | Admins read who changed what on the Activity log page; the batch page lists every batch from the same source lot and where each was shipped | backend 882, frontend 173 |
+| F9 Recall centre | `f6b44f5` | Recall a lot or one batch from the batch page: batches go on hold, the QR page warns shoppers, buyers are ticked off as contacted; AI drafts the buyer notice and QR message | backend 929, frontend 183 |
 
 ### T1: Final tidy (2026-12-08)
 
