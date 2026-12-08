@@ -47,12 +47,7 @@ public class LotFamilyService {
             return new LotFamilyDto("", start.getVillage(), only, shipmentsOf(List.of(start)));
         }
 
-        Query query = new Query(new Criteria().andOperator(
-                Criteria.where("sourceLotCode").regex("^\\s*" + Pattern.quote(lot) + "\\s*$", "i"),
-                Criteria.where("isDeleted").ne(true)));
-        query.with(Sort.by(Sort.Order.asc("packDate"), Sort.Order.asc("batchCode")));
-        query.limit(MAX_FAMILY_SIZE);
-        List<Batch> family = new ArrayList<>(mongoTemplate.find(query, Batch.class));
+        List<Batch> family = new ArrayList<>(findActiveFamily(lot));
         if (family.stream().noneMatch(b -> b.getId().equals(start.getId()))) {
             family.add(0, start); // an archived starting batch, shown only to administrators
         }
@@ -61,7 +56,20 @@ public class LotFamilyService {
         return new LotFamilyDto(lot, start.getVillage(), batches, shipmentsOf(family));
     }
 
-    private List<LotFamilyDto.ShipmentDto> shipmentsOf(List<Batch> batches) {
+    /** Active (not archived) batches whose source lot code matches, ignoring case and surrounding spaces. */
+    public List<Batch> findActiveFamily(String lotCode) {
+        String lot = lotCode == null ? "" : lotCode.trim();
+        if (lot.isEmpty()) return List.of();
+        Query query = new Query(new Criteria().andOperator(
+                Criteria.where("sourceLotCode").regex("^\\s*" + Pattern.quote(lot) + "\\s*$", "i"),
+                Criteria.where("isDeleted").ne(true)));
+        query.with(Sort.by(Sort.Order.asc("packDate"), Sort.Order.asc("batchCode")));
+        query.limit(MAX_FAMILY_SIZE);
+        return mongoTemplate.find(query, Batch.class);
+    }
+
+    /** Every shipment of the given batches, newest first. Recall centre uses the same list. */
+    public static List<LotFamilyDto.ShipmentDto> shipmentsOf(List<Batch> batches) {
         List<LotFamilyDto.ShipmentDto> shipments = new ArrayList<>();
         for (Batch b : batches) {
             List<Batch.DispatchHistoryEntry> history = b.getDispatchHistory();

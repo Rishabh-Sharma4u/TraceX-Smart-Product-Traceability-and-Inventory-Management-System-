@@ -31,8 +31,14 @@ public class PublicTraceDto {
     private List<String> allergens = List.of();
     @Schema(nullable = true)
     private String storageInstructions;
+    /** Set while an open recall covers this batch (recall centre): shown at the top of the QR page. */
+    @Schema(nullable = true)
+    private RecallPublicDto recall;
 
     public PublicTraceDto() {
+    }
+
+    public record RecallPublicDto(String recallCode, Instant startedAt, String message) {
     }
 
     public static class QualityCheckPublicDto {
@@ -94,4 +100,6 @@ public class PublicTraceDto {
 
     public String getStorageInstructions() { return storageInstructions; }
     public void setStorageInstructions(String storageInstructions) { this.storageInstructions = storageInstructions; }
+    public RecallPublicDto getRecall() { return recall; }
+    public void setRecall(RecallPublicDto recall) { this.recall = recall; }
 }

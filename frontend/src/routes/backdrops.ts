@@ -46,7 +46,7 @@ export const BACKDROP_KEY_ROUTES: Record<BackdropKey, readonly string[]> = {
   'dashboard': ['/', '/dashboard'],
   'batches': ['/batches', '/batches/new', '/batches/archived', '/batches/:id', '/products'],
   'fefo': ['/fefo', '/dispatch/fefo'],
-  'inspections': ['/inspections'],
+  'inspections': ['/inspections', '/recalls', '/recalls/:id'],
   'dispatch': ['/dispatch'],
   'qr': ['/qr'],
   'trace-public': ['/trace/:token', '/trace/t/:token'],

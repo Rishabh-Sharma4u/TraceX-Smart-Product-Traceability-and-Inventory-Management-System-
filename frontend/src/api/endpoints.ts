@@ -52,6 +52,11 @@ import type {
   SetupStatusDto,
   AuditLogPageDto,
   LotFamilyDto,
+  RecallCreateRequestDto,
+  RecallDto,
+  RecallPreviewDto,
+  RecallPreviewRequestDto,
+  RecallSummaryDto,
   ProductReportRequestDto,
   PublicTraceDto,
   ScanRequestDto,
@@ -389,6 +394,43 @@ export async function fetchAuditLogs(query: AuditLogQuery = {}): Promise<AuditLo
 export async function fetchLotFamily(id: string): Promise<LotFamilyDto> {
   const res = await apiRequest<LotFamilyDto>(`/api/v1/batches/${encodeURIComponent(id)}/lot`, {
     method: 'GET'
+  });
+  return res.data;
+}
+
+/** Recall centre (pick-list #7). */
+export async function fetchRecalls(status?: 'OPEN' | 'CLOSED'): Promise<RecallSummaryDto[]> {
+  const res = await apiRequest<RecallSummaryDto[]>(`/api/v1/recalls${buildQueryString({ status })}`, { method: 'GET' });
+  return res.data ?? [];
+}
+
+export async function fetchRecall(id: string): Promise<RecallDto> {
+  const res = await apiRequest<RecallDto>(`/api/v1/recalls/${encodeURIComponent(id)}`, { method: 'GET' });
+  return res.data;
+}
+
+export async function previewRecall(body: RecallPreviewRequestDto): Promise<RecallPreviewDto> {
+  const res = await apiRequest<RecallPreviewDto>('/api/v1/recalls/preview', { method: 'POST', body });
+  return res.data;
+}
+
+export async function startRecall(body: RecallCreateRequestDto): Promise<RecallDto> {
+  const res = await apiRequest<RecallDto>('/api/v1/recalls', { method: 'POST', body });
+  return res.data;
+}
+
+export async function markRecallContact(id: string, shipmentId: string, contacted: boolean): Promise<RecallDto> {
+  const res = await apiRequest<RecallDto>(
+    `/api/v1/recalls/${encodeURIComponent(id)}/shipments/${encodeURIComponent(shipmentId)}`,
+    { method: 'PATCH', body: { contacted } }
+  );
+  return res.data;
+}
+
+export async function closeRecall(id: string, note: string): Promise<RecallDto> {
+  const res = await apiRequest<RecallDto>(`/api/v1/recalls/${encodeURIComponent(id)}/close`, {
+    method: 'PATCH',
+    body: { note }
   });
   return res.data;
 }

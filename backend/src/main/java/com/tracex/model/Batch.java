@@ -61,6 +61,8 @@ public class Batch {
     private QualityCheck qualityCheck;
     /** The quality inspector a manager gave this batch to; null means any inspector may inspect it. */
     private InspectorAssignment inspectorAssignment;
+    /** Set while an open recall covers this batch (recall centre); dispatch is refused until it closes. */
+    private RecallHold recallHold;
     private List<DispatchHistoryEntry> dispatchHistory = new ArrayList<>();
     
     private boolean isDeleted = false;
@@ -147,6 +149,31 @@ public class Batch {
         public void setAssignedBy(String assignedBy) { this.assignedBy = assignedBy; }
         public Instant getAssignedAt() { return assignedAt; }
         public void setAssignedAt(Instant assignedAt) { this.assignedAt = assignedAt; }
+    }
+
+    /** The open recall that holds this batch, with the short message shown on its public QR page. */
+    public static class RecallHold {
+        private String recallId;
+        private String recallCode;
+        private Instant startedAt;
+        private String shopperMessage;
+
+        public RecallHold() {}
+        public RecallHold(String recallId, String recallCode, Instant startedAt, String shopperMessage) {
+            this.recallId = recallId;
+            this.recallCode = recallCode;
+            this.startedAt = startedAt;
+            this.shopperMessage = shopperMessage;
+        }
+
+        public String getRecallId() { return recallId; }
+        public void setRecallId(String recallId) { this.recallId = recallId; }
+        public String getRecallCode() { return recallCode; }
+        public void setRecallCode(String recallCode) { this.recallCode = recallCode; }
+        public Instant getStartedAt() { return startedAt; }
+        public void setStartedAt(Instant startedAt) { this.startedAt = startedAt; }
+        public String getShopperMessage() { return shopperMessage; }
+        public void setShopperMessage(String shopperMessage) { this.shopperMessage = shopperMessage; }
     }
 
     public static class DispatchHistoryEntry {
@@ -241,6 +268,8 @@ public class Batch {
     public void setQualityCheck(QualityCheck qualityCheck) { this.qualityCheck = qualityCheck; }
     public InspectorAssignment getInspectorAssignment() { return inspectorAssignment; }
     public void setInspectorAssignment(InspectorAssignment inspectorAssignment) { this.inspectorAssignment = inspectorAssignment; }
+    public RecallHold getRecallHold() { return recallHold; }
+    public void setRecallHold(RecallHold recallHold) { this.recallHold = recallHold; }
     public List<DispatchHistoryEntry> getDispatchHistory() { return dispatchHistory; }
     public void setDispatchHistory(List<DispatchHistoryEntry> dispatchHistory) { this.dispatchHistory = dispatchHistory; }
     public boolean isDeleted() { return isDeleted; }

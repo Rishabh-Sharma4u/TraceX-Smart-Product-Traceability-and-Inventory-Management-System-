@@ -40,6 +40,7 @@ public class NotificationService {
     public static final List<String> DISPATCH_WATCHERS = List.of("factory-manager", "manager", "admin");
     public static final List<String> INSPECTION_WATCHERS = List.of("factory-manager", "manager", "admin", "dispatch-coordinator");
     public static final List<String> ACCESS_WATCHERS = List.of("admin");
+    public static final List<String> RECALL_WATCHERS = List.of("factory-manager", "quality-inspector", "dispatch-coordinator", "manager", "admin");
     public static final List<String> REPORT_WATCHERS = List.of("quality-inspector", "manager", "admin");
 
     private final MongoTemplate mongoTemplate;
@@ -114,6 +115,22 @@ public class NotificationService {
                 (urgent ? "Urgent shopper report on " : "Shopper report on ") + batchCode,
                 "A shopper reported \"" + categoryLabel + "\" for " + productName + " batch " + batchCode + ".",
                 "batch", batchId);
+    }
+
+    public void recallStarted(User actor, String recallId, String recallCode, String productName, int batchCount, int shipmentCount) {
+        notify("recall:started", "recall", RECALL_WATCHERS, null, actor,
+                "Recall " + recallCode + " started",
+                productName + ": " + batchCount + (batchCount == 1 ? " batch is" : " batches are")
+                        + " on hold and must not be dispatched. " + shipmentCount
+                        + (shipmentCount == 1 ? " shipment needs" : " shipments need") + " its buyer contacted.",
+                "recall", recallId);
+    }
+
+    public void recallClosed(User actor, String recallId, String recallCode, String productName) {
+        notify("recall:closed", "recall", RECALL_WATCHERS, null, actor,
+                "Recall " + recallCode + " closed",
+                productName + ": the recall is closed and its batches are no longer on hold.",
+                "recall", recallId);
     }
 
     public void accessRequestSubmitted(String requestId, String requestedRole) {

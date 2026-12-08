@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import publicStyles from './public.module.css';
 import { ApiError } from '../../api/client';
 import { fetchPublicTrace, recordPublicScan } from '../../api/endpoints';
-import { ClipboardCheck, Package, RefreshCw, ShieldCheck, Sprout, Truck } from 'lucide-react';
+import { ClipboardCheck, Package, RefreshCw, ShieldAlert, ShieldCheck, Sprout, Truck } from 'lucide-react';
 import {
   Button,
   OfflineBanner,
@@ -164,6 +164,17 @@ export function PublicTracePage() {
                     </span>
                   </p>
                 </div>
+
+                {traceData.recall ? (
+                  <section className={publicStyles.recallAlert} role="alert" data-testid="trace-recall-alert">
+                    <ShieldAlert size={22} aria-hidden="true" />
+                    <div>
+                      <h2>{T.recallTitle}</h2>
+                      <p>{traceData.recall.message}</p>
+                      <p>{T.recallMeta(traceData.recall.recallCode ?? '', traceData.recall.startedAt ? formatTimestamp(traceData.recall.startedAt) : '')}</p>
+                    </div>
+                  </section>
+                ) : null}
 
                 <dl className={publicStyles.keyFacts}>
                   <div className={publicStyles.keyFact}>

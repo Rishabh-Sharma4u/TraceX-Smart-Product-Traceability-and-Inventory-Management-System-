@@ -1,5 +1,5 @@
 # TraceX — PROGRESS.md
-> Updated: 2026-12-08 (Phases 0 to 13, the AI phase, redesign R1 to R7 and feature items 1 to 8 complete and committed; Phase 14 deployment is the last step)
+> Updated: 2026-12-08 (Phases 0 to 13, the AI phase, redesign R1 to R7 and feature items 1 to 9 complete and committed; Phase 14 deployment is the last step)
 
 ---
 
@@ -46,6 +46,7 @@
 | T1 | Final tidy: date-dependent test, review leftovers, SPEC and PROGRESS brought up to date | COMPLETE | 2026-12-08 | [Feature work](#feature-work-after-phase-13) |
 | F7 | Activity log page | COMPLETE | 2026-12-08 | [Feature work](#feature-work-after-phase-13) |
 | F8 | Lot family view (batches from the same source lot) | COMPLETE | 2026-12-08 | [Feature work](#feature-work-after-phase-13) |
+| F9 | Recall centre with AI recall notice | COMPLETE | 2026-12-08 | [Feature work](#feature-work-after-phase-13) |
 | 14 | Production preparation and deployment | NOT STARTED (planned as the last step: free hosting, CSP and security headers; no custom domain) | | |
 
 ---
@@ -479,6 +480,16 @@ Items picked by the team from the feature pick-list (26 Oct 2026). Each one was 
 - Permission matrix: 85 rows (84 API operations, 595 RBAC tests).
 - A second date-dependent test was found: the batch-code year rollover test removed the live December 2026 counter, so a batch created later in the same run could get a code that already existed (`409`). The test months moved to 2030 and 2031.
 - Checks: backend `882` tests, `0` failures (MongoDB 7); frontend `173` unit tests in `30` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes.
+
+### F9: Recall centre (2026-12-08)
+
+- A quality inspector, manager or administrator starts a recall from the batch page: whole source lot or this batch only, a reason and what was found. Before anything is saved they see every batch that will go on hold and every shipment made from them, with two notices to review and edit: one for the buyers and a short one for the QR page.
+- AI use: the notices are drafted by the AI (Gemini, then NVIDIA) from product facts only: product, SKU, lot, batch codes, dates and the reason. Buyer names, farmer names and quantities are never sent. Em dashes are removed from the answer. Without a key, over the rate limit, or when the model fails, a standard template is used and the screen says so, so a recall never waits on the AI.
+- Starting the recall puts each covered batch on hold: dispatch is refused with `409 RECALL_HOLD` (also inside the atomic update, so a recall that starts mid-dispatch still wins), the batch leaves the FEFO queue (the queue page says how many are held), the batch page shows a banner, and the public QR page shows the recall message at the top.
+- The Recalls page (in the sidebar for every role) lists open and closed recalls. Each recall shows the buyers to contact with a tick per shipment (dispatch coordinators can tick too), the buyer notice with a copy button, and the batches on hold. Managers and administrators close a recall with a note, which lifts the holds.
+- Audit entries `RECALL_STARTED`, `RECALL_BUYER_CONTACTED`, `RECALL_BUYER_UNMARKED` and `RECALL_CLOSED`; notifications go out when a recall starts and closes.
+- Permission matrix: 91 rows (90 API operations, 637 RBAC tests). New error code `RECALL_HOLD`.
+- Checks: backend `929` tests, `0` failures (MongoDB 7); frontend `183` unit tests in `31` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes. The AI draft is tested with a mocked model; it was not run against the live Gemini key from the cloud.
 
 ---
 

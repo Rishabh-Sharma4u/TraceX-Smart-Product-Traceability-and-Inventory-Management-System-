@@ -73,11 +73,12 @@ export type BatchPageResultDto = Omit<components['schemas']['BatchPageResult'], 
 
 export type FefoResultDto = Omit<
   components['schemas']['FefoResult'],
-  'queue' | 'expired' | 'exceptions'
+  'queue' | 'expired' | 'exceptions' | 'onRecall'
 > & {
   queue?: BatchSummaryDto[];
   expired?: BatchSummaryDto[];
   exceptions?: BatchSummaryDto[];
+  onRecall?: BatchSummaryDto[];
 };
 
 export type ProductDto = components['schemas']['Product'];
@@ -182,3 +183,13 @@ export type ShipmentDto = components['schemas']['ShipmentDto'];
 export type LotFamilyDto = Omit<components['schemas']['LotFamilyDto'], 'batches'> & {
   batches?: BatchSummaryDto[];
 };
+
+// Recall centre (pick-list #7)
+export type RecallBatchDto = components['schemas']['RecallBatch'];
+export type RecallShipmentDto = components['schemas']['RecallShipment'];
+export type RecallDto = components['schemas']['RecallDto'];
+export type RecallSummaryDto = components['schemas']['RecallSummaryDto'];
+export type RecallPreviewDto = components['schemas']['RecallPreviewDto'];
+export type RecallPreviewRequestDto = components['schemas']['RecallPreviewRequest'];
+export type RecallCreateRequestDto = components['schemas']['RecallCreateRequest'];
+export type RecallHoldDto = components['schemas']['RecallHold'];

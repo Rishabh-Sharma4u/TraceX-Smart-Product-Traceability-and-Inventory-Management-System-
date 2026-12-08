@@ -83,4 +83,10 @@ phase,method,path,super-admin,admin,manager,factory-manager,quality-inspector,di
 14,PATCH,/api/v1/batches/:id/inspector,allow,allow,allow,deny,deny,deny,deny,inspection assignments: give a batch to one inspector or clear it; only that inspector or an admin may then inspect it
 14,GET,/api/v1/audit-logs,allow,allow,deny,deny,deny,deny,deny,activity log: who changed what; read-only view of audit_logs with filters
 14,GET,/api/v1/batches/:id/lot,allow,allow,allow,allow,allow,allow,deny,lot family: active batches from the same source lot and their shipments; archived batches stay admin-only
+14,GET,/api/v1/recalls,allow,allow,allow,allow,allow,allow,deny,recall centre: list open and closed recalls; every signed-in role can read them
+14,GET,/api/v1/recalls/:id,allow,allow,allow,allow,allow,allow,deny,recall centre: one recall with its batches and the shipments whose buyers must be contacted
+14,POST,/api/v1/recalls/preview,allow,allow,allow,deny,allow,deny,deny,recall centre: what a recall would cover plus AI or template notices; saves nothing
+14,POST,/api/v1/recalls,allow,allow,allow,deny,allow,deny,deny,recall centre: start a recall; covered batches go on hold (no dispatch) and show the recall on their QR page
+14,PATCH,/api/v1/recalls/:id/shipments/:shipmentId,allow,allow,allow,deny,allow,allow,deny,recall centre: mark a buyer as contacted or not; dispatch coordinators make the calls
+14,PATCH,/api/v1/recalls/:id/close,allow,allow,allow,deny,deny,deny,deny,recall centre: close a recall and lift its batch holds
 6,GET,/api/v1/dashboard/summary,allow,allow,allow,allow,allow,allow,deny,D-21 Proposed; pendingAccessRequests populated only for manager/admin/super-admin

@@ -12,10 +12,11 @@ import {
   Package,
   Printer,
   ScanLine,
+  ShieldAlert,
   Tag,
   Truck
 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import styles from './batches.module.css';
 import coreStyles from '../core/core.module.css';
 import { ApiError } from '../../api/client';
@@ -36,7 +37,8 @@ import {
   canEditRawMaterial,
   canViewBatchInspections,
   canViewShopperReports,
-  canViewLotFamily
+  canViewLotFamily,
+  canStartRecall
 } from '../../auth/permissions.generated';
 import {
   Button,
@@ -65,6 +67,8 @@ import { EMPTY_VALUE, formatDays } from '../../lib/format';
 import { RecordComments } from '../messages/RecordComments';
 import { ShopperReportsSection } from './ShopperReportsSection';
 import { LotFamilySection } from './LotFamilySection';
+import { StartRecallDialog } from '../recalls/StartRecallDialog';
+import { RECALL_STRINGS } from '../../strings/recalls';
 import { InspectorAssignment } from './InspectorAssignment';
 import { DETAIL_STRINGS as D } from '../../strings/batchDetail';
 import { STATUS_STRINGS } from '../../strings/status';
@@ -80,6 +84,7 @@ export function BatchDetailPage() {
 
   const [dispatchOpen, setDispatchOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [recallOpen, setRecallOpen] = useState(false);
   const [rawMaterialOpen, setRawMaterialOpen] = useState(false);
   const [dispatchWarning, setDispatchWarning] = useState<string | null>(null);
 
@@ -127,11 +132,13 @@ export function BatchDetailPage() {
   const batch = batchQuery.data;
   const dispatchBlock = !batch
     ? null
-    : isOnHold(batch)
-      ? FEFO_STRINGS.blocked.onHold
-      : batch.status === 'EXPIRED'
-        ? FEFO_STRINGS.blocked.expired
-        : null;
+    : batch.recallHold
+      ? FEFO_STRINGS.blocked.recalled(batch.recallHold.recallCode ?? '')
+      : isOnHold(batch)
+        ? FEFO_STRINGS.blocked.onHold
+        : batch.status === 'EXPIRED'
+          ? FEFO_STRINGS.blocked.expired
+          : null;
 
   const handleDownloadQr = () => {
     if (!qrQuery.data?.qrCodeDataUrl) return;
@@ -448,6 +455,18 @@ export function BatchDetailPage() {
                   {D.correct}
                 </Button>
               ) : null}
+              {canStartRecall(user) && !batch.deleted && !batch.recallHold ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={styles.dangerGhost}
+                  leftIcon={<ShieldAlert size={15} />}
+                  onClick={() => setRecallOpen(true)}
+                  data-testid="open-recall-dialog-btn"
+                >
+                  {RECALL_STRINGS.start}
+                </Button>
+              ) : null}
               {canArchiveBatch(user) && !batch.deleted ? (
                 <Button
                   variant="ghost"
@@ -511,6 +530,17 @@ export function BatchDetailPage() {
               data-testid="batch-dispatch-warning"
             >
               <strong>{D.advisory}</strong> {dispatchWarning ?? batch.warning}
+            </div>
+          ) : null}
+
+          {batch.recallHold ? (
+            <div className={`${coreStyles.alertBanner} ${coreStyles.alertDanger}`} role="alert" data-testid="batch-recall-banner">
+              <div>
+                <strong>{RECALL_STRINGS.bannerTitle(batch.recallHold.recallCode ?? '')}.</strong> {RECALL_STRINGS.bannerBody}{' '}
+                <Link to={`/recalls/${encodeURIComponent(batch.recallHold.recallId ?? '')}`} className={coreStyles.codeLink}>
+                  {RECALL_STRINGS.bannerLink}
+                </Link>
+              </div>
             </div>
           ) : null}
 
@@ -1015,6 +1045,8 @@ export function BatchDetailPage() {
               <div>{D.bestBefore(formatBusinessDate(batch.expiryDate))}</div>
             </div>
           </div>
+
+          {canStartRecall(user) ? <StartRecallDialog open={recallOpen} onClose={() => setRecallOpen(false)} batch={batch} /> : null}
 
           <DispatchDialog
             open={dispatchOpen}

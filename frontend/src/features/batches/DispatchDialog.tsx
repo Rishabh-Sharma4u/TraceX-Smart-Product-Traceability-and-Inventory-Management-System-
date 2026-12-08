@@ -178,7 +178,13 @@ export function DispatchDialog({
   if (!batch) return null;
 
   // Blocked before any request: the server would refuse these anyway (QUALITY_HOLD, BATCH_EXPIRED)
-  const blockedCode = isOnHold(batch) ? 'QUALITY_HOLD' : batch.status === 'EXPIRED' ? 'BATCH_EXPIRED' : null;
+  const blockedCode = batch.recallHold
+    ? 'RECALL_HOLD'
+    : isOnHold(batch)
+      ? 'QUALITY_HOLD'
+      : batch.status === 'EXPIRED'
+        ? 'BATCH_EXPIRED'
+        : null;
   const shownCode = errorCode ?? blockedCode;
   const code = batch.batchCode ?? '';
   const verdict = batch.qualityCheck?.status;
@@ -199,7 +205,9 @@ export function DispatchDialog({
         ? S.holdBody
         : shownCode === 'BATCH_EXPIRED'
           ? S.expiredBody
-          : serverError;
+          : shownCode === 'RECALL_HOLD'
+            ? S.recallBody
+            : serverError;
 
   return (
     <Dialog
@@ -224,7 +232,7 @@ export function DispatchDialog({
             type="submit"
             form="dispatch-batch-form"
             isLoading={mutation.isPending}
-            disabled={mutation.isPending || shownCode === 'BATCH_EXPIRED' || shownCode === 'QUALITY_HOLD'}
+            disabled={mutation.isPending || shownCode === 'BATCH_EXPIRED' || shownCode === 'QUALITY_HOLD' || shownCode === 'RECALL_HOLD'}
             data-testid="dispatch-submit-btn"
           >
             {requiresOverride ? S.confirmWithReason : S.confirm}

@@ -11,6 +11,7 @@ import { NOTIFICATION_STRINGS as S } from '../../strings/inbox';
 /** Where a notification's "Open" link goes, if anywhere. */
 export function notificationLink(n: NotificationDto): string | null {
   if (n.refType === 'batch' && n.refId) return `/batches/${n.refId}`;
+  if (n.refType === 'recall' && n.refId) return `/recalls/${n.refId}`;
   if (n.refType === 'import') return '/import';
   if (n.refType === 'access_request') return '/team?tab=requests';
   return null;

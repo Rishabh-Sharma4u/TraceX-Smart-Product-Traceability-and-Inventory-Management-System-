@@ -124,6 +124,10 @@ public class QrService {
         }
 
         dto.setTraceabilityNote(batch.getTraceabilityNote());
+        if (batch.getRecallHold() != null) {
+            Batch.RecallHold hold = batch.getRecallHold();
+            dto.setRecall(new PublicTraceDto.RecallPublicDto(hold.getRecallCode(), hold.getStartedAt(), hold.getShopperMessage()));
+        }
 
         // Label details come from the product catalogue, so an edit there shows on every batch's QR page.
         if (batch.getProductId() != null) {

@@ -39,6 +39,8 @@ public class BatchSummaryDto {
     private Batch.QualityCheck qualityCheck;
     @io.swagger.v3.oas.annotations.media.Schema(nullable = true)
     private Batch.InspectorAssignment inspectorAssignment;
+    @Schema(nullable = true)
+    private Batch.RecallHold recallHold;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private Integer rank;
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -94,6 +96,8 @@ public class BatchSummaryDto {
     public void setQualityCheck(Batch.QualityCheck qualityCheck) { this.qualityCheck = qualityCheck; }
     public Batch.InspectorAssignment getInspectorAssignment() { return inspectorAssignment; }
     public void setInspectorAssignment(Batch.InspectorAssignment inspectorAssignment) { this.inspectorAssignment = inspectorAssignment; }
+    public Batch.RecallHold getRecallHold() { return recallHold; }
+    public void setRecallHold(Batch.RecallHold recallHold) { this.recallHold = recallHold; }
     public Integer getRank() { return rank; }
     public void setRank(Integer rank) { this.rank = rank; }
     public String getExceptionReason() { return exceptionReason; }

@@ -3,7 +3,7 @@ info:
   title: OpenAPI definition
   version: v0
 servers:
-- url: http://localhost:40513
+- url: http://localhost:41461
   description: Generated server url
 paths:
   /api/v1/setup:
@@ -23,6 +23,57 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/ApiResponseMapStringString'
+  /api/v1/recalls:
+    get:
+      tags:
+      - recall-controller
+      operationId: list
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseListRecallSummaryDto'
+    post:
+      tags:
+      - recall-controller
+      operationId: start
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecallCreateRequest'
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseRecallDto'
+  /api/v1/recalls/preview:
+    post:
+      tags:
+      - recall-controller
+      operationId: preview
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecallPreviewRequest'
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseRecallPreviewDto'
   /api/v1/qr/scan:
     post:
       tags:
@@ -753,6 +804,57 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/ApiResponseAskAnswer'
+  /api/v1/recalls/{id}/shipments/{shipmentId}:
+    patch:
+      tags:
+      - recall-controller
+      operationId: markContacted
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: shipmentId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShipmentContactRequest'
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseRecallDto'
+  /api/v1/recalls/{id}/close:
+    patch:
+      tags:
+      - recall-controller
+      operationId: close
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecallCloseRequest'
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseRecallDto'
   /api/v1/products/{id}:
     patch:
       tags:
@@ -1102,6 +1204,24 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/ApiResponseSetupStatusDto'
+  /api/v1/recalls/{id}:
+    get:
+      tags:
+      - recall-controller
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseRecallDto'
   /api/v1/qr/trace/t/{token}:
     get:
       tags:
@@ -1124,7 +1244,7 @@ paths:
     get:
       tags:
       - notification-controller
-      operationId: list
+      operationId: list_1
       responses:
         "200":
           description: OK
@@ -1655,6 +1775,228 @@ components:
           type: string
         message:
           type: string
+    RecallCreateRequest:
+      type: object
+      properties:
+        batchId:
+          type: string
+        scope:
+          type: string
+        reasonCategory:
+          type: string
+        reasonDetail:
+          type: string
+        buyerNotice:
+          type: string
+        shopperMessage:
+          type: string
+        noticeDraftedBy:
+          type: string
+    ApiResponseRecallDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/RecallDto'
+        message:
+          type: string
+        code:
+          type: string
+        error:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldErrorDto'
+    RecallBatch:
+      type: object
+      properties:
+        batchId:
+          type: string
+        batchCode:
+          type: string
+        productName:
+          type: string
+        packDate:
+          type: string
+          format: date
+        expiryDate:
+          type: string
+          format: date
+        quantityProduced:
+          type: integer
+          format: int32
+        quantityDispatched:
+          type: integer
+          format: int32
+        unit:
+          type: string
+        lifecycleState:
+          type: string
+        heldByThisRecall:
+          type: boolean
+    RecallDto:
+      type: object
+      properties:
+        id:
+          type: string
+        recallCode:
+          type: string
+        status:
+          type: string
+        scope:
+          type: string
+        startingBatchId:
+          type: string
+        startingBatchCode:
+          type: string
+        sourceLotCode:
+          type: string
+        productName:
+          type: string
+        sku:
+          type: string
+        reasonCategory:
+          type: string
+        reasonLabel:
+          type: string
+        reasonDetail:
+          type: string
+        buyerNotice:
+          type: string
+        shopperMessage:
+          type: string
+        noticeDraftedBy:
+          type: string
+        batches:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecallBatch'
+        shipments:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecallShipment'
+        totalProduced:
+          type: integer
+          format: int32
+        totalDispatched:
+          type: integer
+          format: int32
+        contactedCount:
+          type: integer
+          format: int32
+        startedBy:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        closedBy:
+          type: string
+          nullable: true
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        closeNote:
+          type: string
+          nullable: true
+    RecallShipment:
+      type: object
+      properties:
+        id:
+          type: string
+        batchId:
+          type: string
+        batchCode:
+          type: string
+        dispatchDate:
+          type: string
+          format: date
+        buyerName:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        unit:
+          type: string
+        contacted:
+          type: boolean
+        contactedAt:
+          type: string
+          format: date-time
+        contactedBy:
+          type: string
+    RecallPreviewRequest:
+      type: object
+      properties:
+        batchId:
+          type: string
+        scope:
+          type: string
+        reasonCategory:
+          type: string
+        reasonDetail:
+          type: string
+        ai:
+          type: boolean
+    ApiResponseRecallPreviewDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/RecallPreviewDto'
+        message:
+          type: string
+        code:
+          type: string
+        error:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldErrorDto'
+    RecallPreviewDto:
+      type: object
+      properties:
+        scope:
+          type: string
+        sourceLotCode:
+          type: string
+        productName:
+          type: string
+        sku:
+          type: string
+        reasonLabel:
+          type: string
+        batches:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecallBatch'
+        shipments:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecallShipment'
+        totalProduced:
+          type: integer
+          format: int32
+        totalDispatched:
+          type: integer
+          format: int32
+        buyerNotice:
+          type: string
+        shopperMessage:
+          type: string
+        noticeDraftedBy:
+          type: string
+        aiNote:
+          type: string
+          nullable: true
     ScanRequestDto:
       required:
       - token
@@ -2375,6 +2717,8 @@ components:
           $ref: '#/components/schemas/QualityCheck'
         inspectorAssignment:
           $ref: '#/components/schemas/InspectorAssignment'
+        recallHold:
+          $ref: '#/components/schemas/RecallHold'
         rank:
           type: integer
           format: int32
@@ -2480,6 +2824,19 @@ components:
           format: date-time
         inspectorName:
           type: string
+    RecallHold:
+      type: object
+      properties:
+        recallId:
+          type: string
+        recallCode:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        shopperMessage:
+          type: string
+      nullable: true
     VerifyResetOtpDto:
       required:
       - email
@@ -3056,6 +3413,8 @@ components:
           $ref: '#/components/schemas/QualityCheck'
         inspectorAssignment:
           $ref: '#/components/schemas/InspectorAssignment'
+        recallHold:
+          $ref: '#/components/schemas/RecallHold'
         rank:
           type: integer
           format: int32
@@ -3074,6 +3433,16 @@ components:
         quantityRemaining:
           type: integer
           format: int32
+    ShipmentContactRequest:
+      type: object
+      properties:
+        contacted:
+          type: boolean
+    RecallCloseRequest:
+      type: object
+      properties:
+        note:
+          type: string
     ResolveProductReportDto:
       type: object
       properties:
@@ -3339,6 +3708,68 @@ components:
           type: boolean
         setupEnabled:
           type: boolean
+    ApiResponseListRecallSummaryDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+        requestId:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecallSummaryDto'
+        message:
+          type: string
+        code:
+          type: string
+        error:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldErrorDto'
+    RecallSummaryDto:
+      type: object
+      properties:
+        id:
+          type: string
+        recallCode:
+          type: string
+        status:
+          type: string
+        scope:
+          type: string
+        productName:
+          type: string
+        sku:
+          type: string
+        sourceLotCode:
+          type: string
+        startingBatchCode:
+          type: string
+        reasonCategory:
+          type: string
+        reasonLabel:
+          type: string
+        batchCount:
+          type: integer
+          format: int32
+        shipmentCount:
+          type: integer
+          format: int32
+        contactedCount:
+          type: integer
+          format: int32
+        startedBy:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
     ApiResponsePublicTraceDto:
       type: object
       properties:
@@ -3394,6 +3825,8 @@ components:
         storageInstructions:
           type: string
           nullable: true
+        recall:
+          $ref: '#/components/schemas/RecallPublicDto'
     QualityCheckPublicDto:
       type: object
       properties:
@@ -3405,6 +3838,17 @@ components:
         inspectedAt:
           type: string
           format: date-time
+    RecallPublicDto:
+      type: object
+      properties:
+        recallCode:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        message:
+          type: string
+      nullable: true
     ApiResponseListProduct:
       type: object
       properties:
@@ -3821,6 +4265,10 @@ components:
           items:
             $ref: '#/components/schemas/BatchSummaryDto'
         exceptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchSummaryDto'
+        onRecall:
           type: array
           items:
             $ref: '#/components/schemas/BatchSummaryDto'

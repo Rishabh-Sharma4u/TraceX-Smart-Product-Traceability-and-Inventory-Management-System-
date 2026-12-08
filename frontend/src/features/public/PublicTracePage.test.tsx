@@ -346,4 +346,25 @@ describe('PublicTracePage & LegacyTracePage (Phase 7 Part C & D)', () => {
 
     expect(await screen.findByTestId('trace-report-error')).toHaveTextContent('Too many reports from this device');
   });
+
+  it('warns shoppers at the top of the page when the batch is under recall', async () => {
+    vi.spyOn(Endpoints, 'fetchPublicTrace').mockResolvedValue({
+      ...SAMPLE_PUBLIC_TRACE,
+      recall: { recallCode: 'RC-2026-12-001', startedAt: '2026-12-08T10:00:00Z', message: 'This product has been recalled. Do not eat it.' }
+    });
+    vi.spyOn(Endpoints, 'recordPublicScan').mockResolvedValue(undefined);
+    renderTracePage('/trace/t/valid.token');
+    const alert = await screen.findByTestId('trace-recall-alert');
+    expect(alert).toHaveTextContent('This product has been recalled');
+    expect(alert).toHaveTextContent('Do not eat it.');
+    expect(alert).toHaveTextContent('RC-2026-12-001');
+  });
+
+  it('shows no recall warning for a batch that is not recalled', async () => {
+    vi.spyOn(Endpoints, 'fetchPublicTrace').mockResolvedValue(SAMPLE_PUBLIC_TRACE);
+    vi.spyOn(Endpoints, 'recordPublicScan').mockResolvedValue(undefined);
+    renderTracePage('/trace/t/valid.token');
+    await screen.findByTestId('trace-product-name');
+    expect(screen.queryByTestId('trace-recall-alert')).not.toBeInTheDocument();
+  });
 });

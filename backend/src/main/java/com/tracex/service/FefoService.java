@@ -33,6 +33,8 @@ public class FefoService {
         private List<BatchSummaryDto> queue;
         private List<BatchSummaryDto> expired;
         private List<BatchSummaryDto> exceptions;
+        /** Batches held by an open recall: never dispatchable, so they are kept out of the queue (recall centre). */
+        private List<BatchSummaryDto> onRecall = new ArrayList<>();
 
         public FefoResult() {}
 
@@ -48,6 +50,8 @@ public class FefoService {
         public void setExpired(List<BatchSummaryDto> expired) { this.expired = expired; }
         public List<BatchSummaryDto> getExceptions() { return exceptions; }
         public void setExceptions(List<BatchSummaryDto> exceptions) { this.exceptions = exceptions; }
+        public List<BatchSummaryDto> getOnRecall() { return onRecall; }
+        public void setOnRecall(List<BatchSummaryDto> onRecall) { this.onRecall = onRecall; }
     }
 
     /**
@@ -114,6 +118,7 @@ public class FefoService {
         List<BatchSummaryDto> queue = new ArrayList<>();
         List<BatchSummaryDto> expired = new ArrayList<>();
         List<BatchSummaryDto> exceptions = new ArrayList<>();
+        List<BatchSummaryDto> onRecall = new ArrayList<>();
 
         for (BatchWithValidity item : activeBatches) {
             Batch batch = item.batch();
@@ -124,6 +129,11 @@ public class FefoService {
                 continue;
             }
             if (allowedSkus != null && !allowedSkus.contains(batchSku)) {
+                continue;
+            }
+
+            if (batch.getRecallHold() != null) {
+                onRecall.add(toSummaryDto(batch, clockToUse, item.validExpiry(), skuToRiskLevel));
                 continue;
             }
 
@@ -160,7 +170,10 @@ public class FefoService {
                 .comparing(BatchSummaryDto::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(BatchSummaryDto::getBatchCode, Comparator.nullsLast(Comparator.naturalOrder())));
 
-        return new FefoResult(queue, expired, exceptions);
+        FefoResult result = new FefoResult(queue, expired, exceptions);
+        onRecall.sort(Comparator.comparing(BatchSummaryDto::getBatchCode, Comparator.nullsLast(Comparator.naturalOrder())));
+        result.setOnRecall(onRecall);
+        return result;
     }
 
     /**
@@ -273,6 +286,7 @@ public class FefoService {
                 : (validExpiry ? computePriorityScore(batch.getExpiryDate(), riskLevel, clockToUse) : 0.0);
         dto.setPriorityScore(score);
         dto.setQualityCheck(batch.getQualityCheck());
+        dto.setRecallHold(batch.getRecallHold());
         dto.setCreatedBy(batch.getCreatedBy());
         dto.setDeleted(batch.isDeleted());
         dto.setCreatedAt(batch.getCreatedAt());

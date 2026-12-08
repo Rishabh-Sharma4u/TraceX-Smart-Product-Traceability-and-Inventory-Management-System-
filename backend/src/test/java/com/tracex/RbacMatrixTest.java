@@ -230,8 +230,8 @@ public class RbacMatrixTest {
             }
         }
 
-        assertThat(evaluatedRowCount).isEqualTo(85);
-        assertThat(tests.size()).isEqualTo(595);
+        assertThat(evaluatedRowCount).isEqualTo(91);
+        assertThat(tests.size()).isEqualTo(637);
         log.info("Generated {} dynamic tests for {} active phase rows", tests.size(), evaluatedRowCount);
         return tests.stream();
     }

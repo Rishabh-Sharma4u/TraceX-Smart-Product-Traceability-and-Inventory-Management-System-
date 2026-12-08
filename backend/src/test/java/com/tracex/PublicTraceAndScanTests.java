@@ -178,7 +178,7 @@ public class PublicTraceAndScanTests {
         List<String> expectedKeys = List.of(
                 "batchCode", "productName", "sku", "village",
                 "packDate", "expiryDate", "status", "qualityCheck", "traceabilityNote",
-                "ingredients", "allergens", "storageInstructions"
+                "ingredients", "allergens", "storageInstructions", "recall"
         );
         assertThat(fieldNames).containsExactlyInAnyOrderElementsOf(expectedKeys);
 

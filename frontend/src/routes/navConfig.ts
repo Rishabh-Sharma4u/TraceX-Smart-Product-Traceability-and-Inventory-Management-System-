@@ -22,7 +22,8 @@ export interface NavRouteItem {
     | 'bell'
     | 'message'
     | 'package'
-    | 'history';
+    | 'history'
+    | 'recall';
   endpoint: {
     method: HttpMethod;
     path: string;
@@ -102,6 +103,17 @@ export const NAV_ROUTES: readonly NavRouteItem[] = [
     endpoint: { method: 'GET', path: '/api/v1/inspections' },
     minRoles: getAllowedRolesForEndpoint('GET', '/api/v1/inspections'),
     phase: 6,
+    enabled: true,
+    group: 'operations'
+  },
+  {
+    path: '/recalls',
+    label: 'Recalls',
+    keywords: 'recall pull from sale buyers notice hold',
+    iconName: 'recall',
+    endpoint: { method: 'GET', path: '/api/v1/recalls' },
+    minRoles: getAllowedRolesForEndpoint('GET', '/api/v1/recalls'),
+    phase: 14,
     enabled: true,
     group: 'operations'
   },

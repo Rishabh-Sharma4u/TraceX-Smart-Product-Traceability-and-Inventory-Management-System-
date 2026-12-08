@@ -259,6 +259,12 @@ public class BatchService {
         return mapToDetail(saved);
     }
 
+    private static ApiException recallHoldError(Batch batch) {
+        String code = batch.getRecallHold() != null ? batch.getRecallHold().getRecallCode() : null;
+        return new ApiException(ErrorCode.RECALL_HOLD,
+                "Batch cannot be dispatched: it is under recall" + (code != null ? " " + code : ""), HttpStatus.CONFLICT);
+    }
+
     public BatchDetailDto dispatchBatch(String id, BatchDispatchDto dto, User actor, String requestId) {
         return dispatchBatch(id, dto, actor, requestId, this.clock);
     }
@@ -286,6 +292,11 @@ public class BatchService {
         String latestVerdict = batch.getQualityCheck() != null ? batch.getQualityCheck().getStatus() : null;
         if ("FAILED".equalsIgnoreCase(latestVerdict)) {
             throw new ApiException(ErrorCode.QUALITY_HOLD, "Batch cannot be dispatched: latest inspection verdict is FAILED", HttpStatus.CONFLICT);
+        }
+
+        // 5. Not under an open recall (409 RECALL_HOLD, recall centre)
+        if (batch.getRecallHold() != null) {
+            throw recallHoldError(batch);
         }
 
         // Validate request fields (buyerName, dispatchDate, overrideReason)
@@ -366,6 +377,8 @@ public class BatchService {
                 Criteria.where("expiryDate").regex(BatchFreshness.ISO_LOCAL_DATE_REGEX),
                 // M1 (Phase 13): an inspection that turns FAILED after the checks above still blocks the update
                 Criteria.where("qualityCheck.status").ne("FAILED"),
+                // A recall started after the checks above still blocks the update
+                Criteria.where("recallHold").is(null),
                 // Two partial dispatches at once: only the one that saw the current shipped count wins
                 alreadyDispatched == 0
                         ? new Criteria().orOperator(Criteria.where("quantityDispatched").is(0), Criteria.where("quantityDispatched").exists(false))
@@ -421,6 +434,9 @@ public class BatchService {
             }
             if (reloaded.getQualityCheck() != null && "FAILED".equalsIgnoreCase(reloaded.getQualityCheck().getStatus())) {
                 throw new ApiException(ErrorCode.QUALITY_HOLD, "Batch cannot be dispatched: latest inspection verdict is FAILED", HttpStatus.CONFLICT);
+            }
+            if (reloaded.getRecallHold() != null) {
+                throw recallHoldError(reloaded);
             }
             throw new ApiException(ErrorCode.CONFLICT, "Batch state changed concurrently", HttpStatus.CONFLICT);
         }
@@ -635,6 +651,7 @@ public class BatchService {
         dto.setPriorityScore(batch.getPriorityScore());
         dto.setQualityCheck(batch.getQualityCheck());
         dto.setInspectorAssignment(batch.getInspectorAssignment());
+        dto.setRecallHold(batch.getRecallHold());
         dto.setCreatedBy(batch.getCreatedBy());
         dto.setDeleted(batch.isDeleted());
         dto.setCreatedAt(batch.getCreatedAt());

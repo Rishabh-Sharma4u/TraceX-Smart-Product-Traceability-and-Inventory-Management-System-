@@ -240,6 +240,22 @@ export function buildPermissionsTypeScript(csvContent) {
     'export function canViewLotFamily(user: PermissionSubject | null | undefined): boolean {',
     "  return canCallEndpoint(user, 'GET', '/api/v1/batches/:id/lot');",
     '}',
+    '',
+    'export function canViewRecalls(user: PermissionSubject | null | undefined): boolean {',
+    "  return canCallEndpoint(user, 'GET', '/api/v1/recalls');",
+    '}',
+    '',
+    'export function canStartRecall(user: PermissionSubject | null | undefined): boolean {',
+    "  return canCallEndpoint(user, 'POST', '/api/v1/recalls');",
+    '}',
+    '',
+    'export function canMarkRecallContact(user: PermissionSubject | null | undefined): boolean {',
+    "  return canCallEndpoint(user, 'PATCH', '/api/v1/recalls/:id/shipments/:shipmentId');",
+    '}',
+    '',
+    'export function canCloseRecall(user: PermissionSubject | null | undefined): boolean {',
+    "  return canCallEndpoint(user, 'PATCH', '/api/v1/recalls/:id/close');",
+    '}',
     ''
   );
 

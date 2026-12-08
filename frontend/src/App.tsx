@@ -10,6 +10,8 @@ import { AppShell } from './layouts/AppShell';
 import {
   ActivatePage,
   ActivityLogPage,
+  RecallDetailPage,
+  RecallsPage,
   SetupPage,
   ArchivedBatchesPage,
   ProductsPage,
@@ -148,6 +150,22 @@ export function App({ queryClient = defaultQueryClient }: { queryClient?: QueryC
                       element={
                         <RequireRole endpoint={{ method: 'GET', path: '/api/v1/auth/users' }}>
                           <TeamPage />
+                        </RequireRole>
+                      }
+                    />
+                    <Route
+                      path="/recalls"
+                      element={
+                        <RequireRole endpoint={{ method: 'GET', path: '/api/v1/recalls' }}>
+                          <RecallsPage />
+                        </RequireRole>
+                      }
+                    />
+                    <Route
+                      path="/recalls/:id"
+                      element={
+                        <RequireRole endpoint={{ method: 'GET', path: '/api/v1/recalls/:id' }}>
+                          <RecallDetailPage />
                         </RequireRole>
                       }
                     />

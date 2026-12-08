@@ -20,6 +20,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recalls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recalls/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/qr/scan": {
         parameters: {
             query?: never;
@@ -500,6 +532,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recalls/{id}/shipments/{shipmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["markContacted"];
+        trace?: never;
+    };
+    "/api/v1/recalls/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["close"];
+        trace?: never;
+    };
     "/api/v1/products/{id}": {
         parameters: {
             query?: never;
@@ -756,6 +820,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recalls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/qr/trace/t/{token}": {
         parameters: {
             query?: never;
@@ -779,7 +859,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1230,6 +1310,120 @@ export interface components {
             field?: string;
             message?: string;
         };
+        RecallCreateRequest: {
+            batchId?: string;
+            scope?: string;
+            reasonCategory?: string;
+            reasonDetail?: string;
+            buyerNotice?: string;
+            shopperMessage?: string;
+            noticeDraftedBy?: string;
+        };
+        ApiResponseRecallDto: {
+            success?: boolean;
+            requestId?: string;
+            data?: components["schemas"]["RecallDto"];
+            message?: string;
+            code?: string;
+            error?: string;
+            fieldErrors?: components["schemas"]["FieldErrorDto"][];
+        };
+        RecallBatch: {
+            batchId?: string;
+            batchCode?: string;
+            productName?: string;
+            /** Format: date */
+            packDate?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: int32 */
+            quantityProduced?: number;
+            /** Format: int32 */
+            quantityDispatched?: number;
+            unit?: string;
+            lifecycleState?: string;
+            heldByThisRecall?: boolean;
+        };
+        RecallDto: {
+            id?: string;
+            recallCode?: string;
+            status?: string;
+            scope?: string;
+            startingBatchId?: string;
+            startingBatchCode?: string;
+            sourceLotCode?: string;
+            productName?: string;
+            sku?: string;
+            reasonCategory?: string;
+            reasonLabel?: string;
+            reasonDetail?: string;
+            buyerNotice?: string;
+            shopperMessage?: string;
+            noticeDraftedBy?: string;
+            batches?: components["schemas"]["RecallBatch"][];
+            shipments?: components["schemas"]["RecallShipment"][];
+            /** Format: int32 */
+            totalProduced?: number;
+            /** Format: int32 */
+            totalDispatched?: number;
+            /** Format: int32 */
+            contactedCount?: number;
+            startedBy?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            closedBy?: string | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            closeNote?: string | null;
+        };
+        RecallShipment: {
+            id?: string;
+            batchId?: string;
+            batchCode?: string;
+            /** Format: date */
+            dispatchDate?: string;
+            buyerName?: string;
+            /** Format: int32 */
+            quantity?: number;
+            unit?: string;
+            contacted?: boolean;
+            /** Format: date-time */
+            contactedAt?: string;
+            contactedBy?: string;
+        };
+        RecallPreviewRequest: {
+            batchId?: string;
+            scope?: string;
+            reasonCategory?: string;
+            reasonDetail?: string;
+            ai?: boolean;
+        };
+        ApiResponseRecallPreviewDto: {
+            success?: boolean;
+            requestId?: string;
+            data?: components["schemas"]["RecallPreviewDto"];
+            message?: string;
+            code?: string;
+            error?: string;
+            fieldErrors?: components["schemas"]["FieldErrorDto"][];
+        };
+        RecallPreviewDto: {
+            scope?: string;
+            sourceLotCode?: string;
+            productName?: string;
+            sku?: string;
+            reasonLabel?: string;
+            batches?: components["schemas"]["RecallBatch"][];
+            shipments?: components["schemas"]["RecallShipment"][];
+            /** Format: int32 */
+            totalProduced?: number;
+            /** Format: int32 */
+            totalDispatched?: number;
+            buyerNotice?: string;
+            shopperMessage?: string;
+            noticeDraftedBy?: string;
+            aiNote?: string | null;
+        };
         ScanRequestDto: {
             token: string;
             source?: string;
@@ -1591,6 +1785,7 @@ export interface components {
             priorityScore?: number;
             qualityCheck?: components["schemas"]["QualityCheck"];
             inspectorAssignment?: components["schemas"]["InspectorAssignment"];
+            recallHold?: components["schemas"]["RecallHold"];
             /** Format: int32 */
             rank?: number;
             exceptionReason?: string;
@@ -1655,6 +1850,13 @@ export interface components {
             inspectedAt?: string;
             inspectorName?: string;
         };
+        RecallHold: {
+            recallId?: string;
+            recallCode?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            shopperMessage?: string;
+        } | null;
         VerifyResetOtpDto: {
             email: string;
             otp: string;
@@ -1934,6 +2136,7 @@ export interface components {
             priorityScore?: number;
             qualityCheck?: components["schemas"]["QualityCheck"];
             inspectorAssignment?: components["schemas"]["InspectorAssignment"];
+            recallHold?: components["schemas"]["RecallHold"];
             /** Format: int32 */
             rank?: number;
             exceptionReason?: string;
@@ -1945,6 +2148,12 @@ export interface components {
             deleted?: boolean;
             /** Format: int32 */
             quantityRemaining?: number;
+        };
+        ShipmentContactRequest: {
+            contacted?: boolean;
+        };
+        RecallCloseRequest: {
+            note?: string;
         };
         ResolveProductReportDto: {
             note?: string;
@@ -2071,6 +2280,38 @@ export interface components {
             setupRequired?: boolean;
             setupEnabled?: boolean;
         };
+        ApiResponseListRecallSummaryDto: {
+            success?: boolean;
+            requestId?: string;
+            data?: components["schemas"]["RecallSummaryDto"][];
+            message?: string;
+            code?: string;
+            error?: string;
+            fieldErrors?: components["schemas"]["FieldErrorDto"][];
+        };
+        RecallSummaryDto: {
+            id?: string;
+            recallCode?: string;
+            status?: string;
+            scope?: string;
+            productName?: string;
+            sku?: string;
+            sourceLotCode?: string;
+            startingBatchCode?: string;
+            reasonCategory?: string;
+            reasonLabel?: string;
+            /** Format: int32 */
+            batchCount?: number;
+            /** Format: int32 */
+            shipmentCount?: number;
+            /** Format: int32 */
+            contactedCount?: number;
+            startedBy?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            closedAt?: string | null;
+        };
         ApiResponsePublicTraceDto: {
             success?: boolean;
             requestId?: string;
@@ -2101,6 +2342,7 @@ export interface components {
             ingredients?: string | null;
             allergens?: string[];
             storageInstructions?: string | null;
+            recall?: components["schemas"]["RecallPublicDto"];
         };
         QualityCheckPublicDto: {
             status?: string;
@@ -2109,6 +2351,12 @@ export interface components {
             /** Format: date-time */
             inspectedAt?: string;
         };
+        RecallPublicDto: {
+            recallCode?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            message?: string;
+        } | null;
         ApiResponseListProduct: {
             success?: boolean;
             requestId?: string;
@@ -2320,6 +2568,7 @@ export interface components {
             queue?: components["schemas"]["BatchSummaryDto"][];
             expired?: components["schemas"]["BatchSummaryDto"][];
             exceptions?: components["schemas"]["BatchSummaryDto"][];
+            onRecall?: components["schemas"]["BatchSummaryDto"][];
         };
         ApiResponseDashboardSummaryDto: {
             success?: boolean;
@@ -2617,6 +2866,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMapStringString"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListRecallSummaryDto"];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecallCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRecallDto"];
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecallPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRecallPreviewDto"];
                 };
             };
         };
@@ -3481,6 +3800,59 @@ export interface operations {
             };
         };
     };
+    markContacted: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                shipmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShipmentContactRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRecallDto"];
+                };
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecallCloseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRecallDto"];
+                };
+            };
+        };
+    };
     updateProduct: {
         parameters: {
             query?: never;
@@ -3907,6 +4279,28 @@ export interface operations {
             };
         };
     };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRecallDto"];
+                };
+            };
+        };
+    };
     getPublicTrace: {
         parameters: {
             query?: never;
@@ -3929,7 +4323,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_1: {
         parameters: {
             query?: never;
             header?: never;

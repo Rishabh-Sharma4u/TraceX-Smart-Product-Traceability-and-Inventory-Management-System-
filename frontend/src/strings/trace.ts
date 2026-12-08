@@ -4,6 +4,8 @@
  */
 export const TRACE_STRINGS = {
   verified: 'This is a recorded TraceX batch.',
+  recallTitle: 'This product has been recalled',
+  recallMeta: (code: string, when: string) => (when ? `Recall ${code}, since ${when}.` : `Recall ${code}.`),
   batch: (code: string) => `Batch ${code}`,
   bestBefore: 'Best before',
   packed: 'Packed',

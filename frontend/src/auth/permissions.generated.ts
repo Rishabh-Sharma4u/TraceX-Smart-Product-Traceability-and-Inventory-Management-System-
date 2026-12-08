@@ -117,6 +117,12 @@ export const PERMISSION_MATRIX: readonly PermissionMatrixEntry[] = [
   { key: 'PATCH /api/v1/batches/:id/inspector', phase: 14, method: 'PATCH', path: '/api/v1/batches/:id/inspector', allowedRoles: ['super-admin', 'admin', 'manager'], anonymousAllowed: false },
   { key: 'GET /api/v1/audit-logs', phase: 14, method: 'GET', path: '/api/v1/audit-logs', allowedRoles: ['super-admin', 'admin'], anonymousAllowed: false },
   { key: 'GET /api/v1/batches/:id/lot', phase: 14, method: 'GET', path: '/api/v1/batches/:id/lot', allowedRoles: ['super-admin', 'admin', 'manager', 'factory-manager', 'quality-inspector', 'dispatch-coordinator'], anonymousAllowed: false },
+  { key: 'GET /api/v1/recalls', phase: 14, method: 'GET', path: '/api/v1/recalls', allowedRoles: ['super-admin', 'admin', 'manager', 'factory-manager', 'quality-inspector', 'dispatch-coordinator'], anonymousAllowed: false },
+  { key: 'GET /api/v1/recalls/:id', phase: 14, method: 'GET', path: '/api/v1/recalls/:id', allowedRoles: ['super-admin', 'admin', 'manager', 'factory-manager', 'quality-inspector', 'dispatch-coordinator'], anonymousAllowed: false },
+  { key: 'POST /api/v1/recalls/preview', phase: 14, method: 'POST', path: '/api/v1/recalls/preview', allowedRoles: ['super-admin', 'admin', 'manager', 'quality-inspector'], anonymousAllowed: false },
+  { key: 'POST /api/v1/recalls', phase: 14, method: 'POST', path: '/api/v1/recalls', allowedRoles: ['super-admin', 'admin', 'manager', 'quality-inspector'], anonymousAllowed: false },
+  { key: 'PATCH /api/v1/recalls/:id/shipments/:shipmentId', phase: 14, method: 'PATCH', path: '/api/v1/recalls/:id/shipments/:shipmentId', allowedRoles: ['super-admin', 'admin', 'manager', 'quality-inspector', 'dispatch-coordinator'], anonymousAllowed: false },
+  { key: 'PATCH /api/v1/recalls/:id/close', phase: 14, method: 'PATCH', path: '/api/v1/recalls/:id/close', allowedRoles: ['super-admin', 'admin', 'manager'], anonymousAllowed: false },
   { key: 'GET /api/v1/dashboard/summary', phase: 6, method: 'GET', path: '/api/v1/dashboard/summary', allowedRoles: ['super-admin', 'admin', 'manager', 'factory-manager', 'quality-inspector', 'dispatch-coordinator'], anonymousAllowed: false },
 ];
 
@@ -246,4 +252,20 @@ export function canViewActivityLog(user: PermissionSubject | null | undefined): 
 
 export function canViewLotFamily(user: PermissionSubject | null | undefined): boolean {
   return canCallEndpoint(user, 'GET', '/api/v1/batches/:id/lot');
+}
+
+export function canViewRecalls(user: PermissionSubject | null | undefined): boolean {
+  return canCallEndpoint(user, 'GET', '/api/v1/recalls');
+}
+
+export function canStartRecall(user: PermissionSubject | null | undefined): boolean {
+  return canCallEndpoint(user, 'POST', '/api/v1/recalls');
+}
+
+export function canMarkRecallContact(user: PermissionSubject | null | undefined): boolean {
+  return canCallEndpoint(user, 'PATCH', '/api/v1/recalls/:id/shipments/:shipmentId');
+}
+
+export function canCloseRecall(user: PermissionSubject | null | undefined): boolean {
+  return canCallEndpoint(user, 'PATCH', '/api/v1/recalls/:id/close');
 }

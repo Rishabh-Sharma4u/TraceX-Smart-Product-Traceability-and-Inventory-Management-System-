@@ -17,6 +17,7 @@ import {
   Search,
   Settings,
   Shield,
+  ShieldAlert,
   ShieldOff,
   Truck,
   Upload,
@@ -80,6 +81,8 @@ function renderNavIcon(iconName: NavRouteItem['iconName']) {
       return <Package size={17} aria-hidden="true" />;
     case 'history':
       return <History size={17} aria-hidden="true" />;
+    case 'recall':
+      return <ShieldAlert size={17} aria-hidden="true" />;
   }
 }
 

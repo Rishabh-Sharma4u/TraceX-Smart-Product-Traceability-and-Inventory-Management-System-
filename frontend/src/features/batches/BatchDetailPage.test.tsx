@@ -394,4 +394,29 @@ describe('BatchDetailPage (Phase 6 Part D)', () => {
 
     expect(screen.getByText('No scans yet')).toBeInTheDocument();
   });
+
+  it('offers Start recall to the quality team, and shows the recall banner and blocks dispatch on a recalled batch', async () => {
+    vi.spyOn(Endpoints, 'fetchBatchInspections').mockResolvedValue(SAMPLE_INSPECTIONS);
+    vi.spyOn(Endpoints, 'fetchBatchQr').mockResolvedValue(SAMPLE_QR);
+    vi.spyOn(Endpoints, 'fetchBatchScans').mockResolvedValue(SAMPLE_SCANS);
+    const detailSpy = vi.spyOn(Endpoints, 'fetchBatchDetail').mockResolvedValue(SAMPLE_BATCH_DETAIL);
+    const manager = { id: 'u-m', name: 'Manager', username: 'mgr', email: 'm@tracex.demo', role: 'manager' as const, superAdmin: false, active: true };
+
+    const first = renderDetail(manager);
+    expect(await screen.findByTestId('open-recall-dialog-btn')).toBeInTheDocument();
+    expect(screen.queryByTestId('batch-recall-banner')).not.toBeInTheDocument();
+    first.unmount();
+
+    detailSpy.mockResolvedValue({
+      ...SAMPLE_BATCH_DETAIL,
+      recallHold: { recallId: 'r1', recallCode: 'RC-2026-12-001', startedAt: '2026-12-08T10:00:00Z' }
+    });
+    renderDetail({ id: 'u-dc', name: 'Dispatch', username: 'dc', email: 'dc@tracex.demo', role: 'dispatch-coordinator', superAdmin: false, active: true });
+    const banner = await screen.findByTestId('batch-recall-banner');
+    expect(banner).toHaveTextContent('Under recall RC-2026-12-001');
+    expect(screen.getByTestId('open-dispatch-dialog-btn')).toBeDisabled();
+    expect(screen.getByTestId('batch-dispatch-block')).toHaveTextContent('Under recall RC-2026-12-001');
+    // Dispatch coordinators cannot start recalls
+    expect(screen.queryByTestId('open-recall-dialog-btn')).not.toBeInTheDocument();
+  });
 });

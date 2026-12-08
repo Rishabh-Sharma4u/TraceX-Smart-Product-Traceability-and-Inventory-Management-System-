@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Lock, Truck } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import batchStyles from '../batches/batches.module.css';
+import coreStyles from '../core/core.module.css';
 import styles from './fefo.module.css';
 import { ApiError } from '../../api/client';
 import { fetchFefoQueue, fetchProducts } from '../../api/endpoints';
@@ -26,6 +27,7 @@ import {
 } from '../../components/ui';
 import { formatBusinessDate } from '../../lib/dates';
 import { FEFO_STRINGS as S } from '../../strings/fefo';
+import { RECALL_STRINGS } from '../../strings/recalls';
 import { RAIL_STRINGS } from '../../strings/status';
 import { DispatchDialog } from '../batches/DispatchDialog';
 import { DispatchBriefPanel } from './DispatchBriefPanel';
@@ -95,6 +97,7 @@ export function FefoPage() {
   const queue = fefoQuery.data?.queue ?? [];
   const expired = fefoQuery.data?.expired ?? [];
   const exceptions = fefoQuery.data?.exceptions ?? [];
+  const onRecall = fefoQuery.data?.onRecall ?? [];
   const nextIds = useMemo(() => nextToShipIds(fefoQuery.data?.queue ?? []), [fefoQuery.data]);
   const allowDispatch = canDispatchBatch(user);
   const anyFilter = Boolean(sku || category);
@@ -221,6 +224,17 @@ export function FefoPage() {
         backdropKey="fefo"
         priority
       />
+
+      {onRecall.length > 0 ? (
+        <div className={`${coreStyles.alertBanner} ${coreStyles.alertWarning}`} role="status" data-testid="fefo-recall-note">
+          <div>
+            {RECALL_STRINGS.fefoNote(onRecall.length)}{' '}
+            <Link to="/recalls" className={coreStyles.codeLink}>
+              {RECALL_STRINGS.fefoLink}
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       <DispatchBriefPanel />
 

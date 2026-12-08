@@ -76,6 +76,7 @@ export const FEFO_STRINGS = {
       DISPATCH_OUT_OF_ORDER: 'Another batch of this product expires sooner',
       QUALITY_HOLD: 'This batch is on hold',
       BATCH_EXPIRED: 'This batch has expired',
+      RECALL_HOLD: 'This batch is under recall',
       ALREADY_DISPATCHED: 'This batch was already dispatched',
       CONFLICT: 'This batch changed while you were working',
       fallback: 'Could not dispatch the batch'
@@ -84,6 +85,7 @@ export const FEFO_STRINGS = {
       `${earlier} (${sku}) expires before ${code}. Dispatch ${earlier} first, or give a reason to ship this one now.`,
     holdBody: 'Its latest inspection failed. Record a new inspection to release it.',
     expiredBody: 'An expired batch cannot be shipped.',
+    recallBody: 'It cannot be shipped until the recall is closed.',
     successTitle: 'Batch dispatched',
     successBody: (code: string, buyer: string) => `${code} dispatched to ${buyer}.`,
     partialTitle: 'Part of the batch dispatched',
@@ -93,6 +95,7 @@ export const FEFO_STRINGS = {
   },
   blocked: {
     onHold: 'On hold: latest inspection failed.',
-    expired: 'Expired: cannot be dispatched.'
+    expired: 'Expired: cannot be dispatched.',
+    recalled: (code: string) => `Under recall ${code}: cannot be dispatched.`
   }
 } as const;

@@ -347,3 +347,24 @@
 .reportNoticeSuccess {
   border-left-color: var(--status-success-border);
 }
+
+/* Recall centre: shown above everything else while an open recall covers this batch */
+.recallAlert {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--status-danger-border);
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+}
+
+.recallAlert h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.recallAlert p {
+  margin: 0;
+}

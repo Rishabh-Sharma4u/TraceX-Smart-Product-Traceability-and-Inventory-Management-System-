@@ -1,5 +1,5 @@
 # TraceX — System Specification (SPEC.md)
-> Version: 1.1 (final build: Phases 0 to 13, the AI phase, UI redesign R1 to R7 and feature items 1 to 8)
+> Version: 1.2 (final build: Phases 0 to 13, the AI phase, UI redesign R1 to R7 and feature items 1 to 9)
 > Last updated: 2026-12-08
 
 ---
@@ -409,7 +409,7 @@ Fields (confirmed from `Batch.model.js`):
 
 Indexes: `batchCode` (unique), `sku`, `isDeleted+lifecycleState+expiryDate`, `traceToken` (unique, sparse).
 
-Added after Phase 13: `quantityDispatched` (partial dispatch; the batch stays `ACTIVE` until nothing is left, and each `dispatchHistory[]` entry records its `quantity`) and `inspectorAssignment` (`userId`, `username`, `name`, `assignedBy`, `assignedAt`; when set, only that inspector or an administrator may record the inspection).
+Added after Phase 13: `quantityDispatched` (partial dispatch; the batch stays `ACTIVE` until nothing is left, and each `dispatchHistory[]` entry records its `quantity`) and `inspectorAssignment` (`userId`, `username`, `name`, `assignedBy`, `assignedAt`; when set, only that inspector or an administrator may record the inspection). Recall centre: `recallHold` (`recallId`, `recallCode`, `startedAt`, `shopperMessage`) is set while an open recall covers the batch; dispatch then returns `409 RECALL_HOLD` and the FEFO queue lists the batch under `onRecall` instead of `queue`.
 
 #### `inspections`
 Fields (confirmed from `Inspection.model.js` lines 17–79):
@@ -497,6 +497,9 @@ A problem reported from the public QR page: `batchId`, `batchCode`, `productName
 
 #### `setup_lock`
 One document written when first-run setup creates the owner account; while it exists `/setup` stays closed.
+
+#### `recalls` (recall centre)
+`recallCode` (`RC-YYYY-MM-NNN`, counter in `counters`), `status` (`OPEN` or `CLOSED`), `scope` (`LOT` or `BATCH`), `startingBatchId`, `startingBatchCode`, `sourceLotCode`, `productName`, `sku`, `reasonCategory`, `reasonDetail`, `buyerNotice`, `shopperMessage`, `noticeDraftedBy` (`gemini`, `nvidia` or `template`), `batches[]` (snapshot: code, dates, quantities, `heldByThisRecall`), `shipments[]` (snapshot of every shipment from those batches: `id`, batch, date, buyer, quantity, `contacted`, `contactedAt`, `contactedBy`), `startedBy`, `startedAt`, `closedBy`, `closedAt`, `closeNote`.
 
 ### Soft-Delete Convention
 All user-facing collections use `isDeleted: Boolean (default false)` + `deletedAt: Date` + `deletedBy: String` + `deleteNote: String`.
@@ -661,6 +664,7 @@ All responses use `/api/v1/` prefix.
 | `DISPATCH_OUT_OF_ORDER` | 409 | Batch is not next in FEFO queue; override required |
 | `BATCH_EXPIRED` | 409 | Batch is expired (`daysUntilExpiry <= 0`) and cannot be dispatched |
 | `QUALITY_HOLD` | 409 | Batch latest inspection verdict is `FAILED`; dispatch blocked (D-19) |
+| `RECALL_HOLD` | 409 | Batch is covered by an open recall; dispatch blocked until the recall is closed |
 | `VALIDATION_ERROR` | 422 | Request body failed validation |
 | `METHOD_NOT_ALLOWED` | 405 | HTTP method not supported for this endpoint |
 | `RATE_LIMITED` | 429 | Too many requests |
@@ -747,7 +751,7 @@ All responses use `/api/v1/` prefix.
 
 | Method | Path | Auth | Min Role | Notes |
 |--------|------|------|----------|-------|
-| GET | /api/v1/dispatch/fefo | Bearer | any | Requires auth; supports optional `category` and `sku` query filters; returns `{ queue, expired, exceptions }` where `queue` items carry 1-based `rank` |
+| GET | /api/v1/dispatch/fefo | Bearer | any | Requires auth; supports optional `category` and `sku` query filters; returns `{ queue, expired, exceptions, onRecall }` where `queue` items carry 1-based `rank`; batches held by an open recall are only in `onRecall` |
 
 #### Public Trace (the only truly public data endpoint)
 
@@ -775,6 +779,8 @@ All responses use `/api/v1/` prefix.
   "traceabilityNote": "Best before 2026-12-15"
 }
 ```
+
+Since the recall centre the DTO also carries `recall`: `null`, or `{ recallCode, startedAt, message }` while an open recall covers the batch. The page shows it above everything else.
 
 Fields explicitly omitted: `farmerName`, `qrCodeDataUrl`, `priorityScore`, `traceToken`, `createdBy`, `noteHistory`, `dispatchHistory`, `productId`, `_id`.
 
@@ -874,6 +880,19 @@ Fields explicitly omitted: `farmerName`, `qrCodeDataUrl`, `priorityScore`, `trac
 | Method | Path | Auth | Min Role | Notes |
 |--------|------|------|----------|-------|
 | GET | /api/v1/audit-logs | Bearer | admin | Read-only, newest first. Query: `page` (from 1), `limit` (1 to 200, default 50), `action`, `targetType`, `targetId`, `actor` (part of a username, any case), `from` and `to` (business dates, inclusive). Returns `{ data, total, page, limit, count, actions }`, where `actions` lists every action name for the filter. Bad paging or `from` after `to` gives `422 VALIDATION_ERROR` |
+
+#### Recall Centre
+
+| Method | Path | Auth | Min Role | Notes |
+|--------|------|------|----------|-------|
+| GET | /api/v1/recalls | Bearer | any | Recall summaries, newest first (at most 200); optional `status=OPEN` or `CLOSED` (anything else `422`) |
+| GET | /api/v1/recalls/:id | Bearer | any | One recall with its batches, shipments and contact progress |
+| POST | /api/v1/recalls/preview | Bearer | quality-inspector, manager | Body `{ batchId, scope, reasonCategory, reasonDetail, ai }`. Saves nothing. Returns the batches and shipments a recall would cover and draft `buyerNotice` and `shopperMessage`. With `ai` (default true) the notices are drafted by the AI from product facts only (no buyer or farmer names); without a key, over the rate limit (`tracex.rate-limit.ai-recall`, 20 per 15 min) or when the model fails, a template is used and `aiNote` says why |
+| POST | /api/v1/recalls | Bearer | quality-inspector, manager | Body adds the reviewed `buyerNotice` (40 to 4000 characters) and `shopperMessage` (10 to 300). The scope is worked out again; every covered batch not already held gets `recallHold`. `409` if the starting batch is already under recall. Records `RECALL_STARTED` and notifies factory managers, quality inspectors, dispatch coordinators, managers and admins |
+| PATCH | /api/v1/recalls/:id/shipments/:shipmentId | Bearer | quality-inspector, manager, dispatch-coordinator | Body `{ contacted }`; records who and when. `409` once the recall is closed |
+| PATCH | /api/v1/recalls/:id/close | Bearer | manager | Optional `note` (up to 1000 characters). Lifts this recall's holds, records `RECALL_CLOSED`; `409` if already closed |
+
+Reasons: `CONTAMINATION`, `FOREIGN_OBJECT`, `UNDECLARED_ALLERGEN`, `LABEL_ERROR`, `FAILED_INSPECTION`, `SHOPPER_REPORTS`, `OTHER`. "Min Role" lists the lowest roles allowed; administrators and the super-admin are always allowed.
 
 #### Lot Family
 
