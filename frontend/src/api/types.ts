@@ -167,3 +167,18 @@ export type AiStatusDto = components['schemas']['AiStatus'];
 export type AiDispatchAdviceDto = components['schemas']['DispatchAdvice'];
 export type AiAskAnswerDto = components['schemas']['AskAnswer'];
 export type AiInspectionDraftDto = components['schemas']['InspectionDraft'];
+
+// Activity log (pick-list #31). before/after hold whatever fields the change touched.
+export type AuditLogEntryDto = Omit<components['schemas']['AuditLogEntryDto'], 'before' | 'after'> & {
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+};
+export type AuditLogPageDto = Omit<components['schemas']['AuditLogPageDto'], 'data'> & {
+  data?: AuditLogEntryDto[];
+};
+
+// Lot family (pick-list #22): batches from the same source lot and where they went.
+export type ShipmentDto = components['schemas']['ShipmentDto'];
+export type LotFamilyDto = Omit<components['schemas']['LotFamilyDto'], 'batches'> & {
+  batches?: BatchSummaryDto[];
+};

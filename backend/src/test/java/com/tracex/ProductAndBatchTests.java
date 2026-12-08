@@ -260,16 +260,16 @@ public class ProductAndBatchTests {
     @DisplayName("F4: Month rollover resets counter and changes month prefix")
     void testMonthRollover() {
         ZoneId zone = ZoneId.of("Asia/Kolkata");
-        Clock janClock = Clock.fixed(Instant.parse("2026-01-15T10:00:00Z"), zone);
-        Clock febClock = Clock.fixed(Instant.parse("2026-02-15T10:00:00Z"), zone);
+        Clock janClock = Clock.fixed(Instant.parse("2031-01-15T10:00:00Z"), zone);
+        Clock febClock = Clock.fixed(Instant.parse("2031-02-15T10:00:00Z"), zone);
         try {
             String janCode = batchCodeGenerator.generateNextCode(janClock);
             String febCode = batchCodeGenerator.generateNextCode(febClock);
 
-            assertThat(janCode).startsWith("TX-2026-01-");
-            assertThat(febCode).startsWith("TX-2026-02-");
+            assertThat(janCode).startsWith("TX-2031-01-");
+            assertThat(febCode).startsWith("TX-2031-02-");
         } finally {
-            mongoTemplate.remove(Query.query(Criteria.where("_id").in("batch_TX-2026-01", "batch_TX-2026-02")), Counter.class);
+            mongoTemplate.remove(Query.query(Criteria.where("_id").in("batch_TX-2031-01", "batch_TX-2031-02")), Counter.class);
         }
     }
 
@@ -277,16 +277,16 @@ public class ProductAndBatchTests {
     @DisplayName("F4: Year rollover updates year prefix and resets monthly sequence")
     void testYearRollover() {
         ZoneId zone = ZoneId.of("Asia/Kolkata");
-        Clock decClock = Clock.fixed(Instant.parse("2026-12-31T10:00:00Z"), zone);
-        Clock janNextClock = Clock.fixed(Instant.parse("2027-01-01T10:00:00Z"), zone);
+        Clock decClock = Clock.fixed(Instant.parse("2030-12-31T10:00:00Z"), zone);
+        Clock janNextClock = Clock.fixed(Instant.parse("2031-01-01T10:00:00Z"), zone);
         try {
             String decCode = batchCodeGenerator.generateNextCode(decClock);
             String janNextCode = batchCodeGenerator.generateNextCode(janNextClock);
 
-            assertThat(decCode).startsWith("TX-2026-12-");
-            assertThat(janNextCode).startsWith("TX-2027-01-");
+            assertThat(decCode).startsWith("TX-2030-12-");
+            assertThat(janNextCode).startsWith("TX-2031-01-");
         } finally {
-            mongoTemplate.remove(Query.query(Criteria.where("_id").in("batch_TX-2026-12", "batch_TX-2027-01")), Counter.class);
+            mongoTemplate.remove(Query.query(Criteria.where("_id").in("batch_TX-2030-12", "batch_TX-2031-01")), Counter.class);
         }
     }
 

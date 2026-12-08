@@ -35,7 +35,8 @@ import {
   canEditBatchNote,
   canEditRawMaterial,
   canViewBatchInspections,
-  canViewShopperReports
+  canViewShopperReports,
+  canViewLotFamily
 } from '../../auth/permissions.generated';
 import {
   Button,
@@ -63,6 +64,7 @@ import { DispatchDialog } from './DispatchDialog';
 import { EMPTY_VALUE, formatDays } from '../../lib/format';
 import { RecordComments } from '../messages/RecordComments';
 import { ShopperReportsSection } from './ShopperReportsSection';
+import { LotFamilySection } from './LotFamilySection';
 import { InspectorAssignment } from './InspectorAssignment';
 import { DETAIL_STRINGS as D } from '../../strings/batchDetail';
 import { STATUS_STRINGS } from '../../strings/status';
@@ -645,6 +647,8 @@ export function BatchDetailPage() {
                 />
               )}
             </section>
+
+            {batch.id && canViewLotFamily(user) ? <LotFamilySection batchId={batch.id} /> : null}
 
             {batch.id ? (
               <section className={coreStyles.sectionCard} data-testid="batch-comments-section">

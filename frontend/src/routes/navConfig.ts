@@ -21,7 +21,8 @@ export interface NavRouteItem {
     | 'upload'
     | 'bell'
     | 'message'
-    | 'package';
+    | 'package'
+    | 'history';
   endpoint: {
     method: HttpMethod;
     path: string;
@@ -133,6 +134,17 @@ export const NAV_ROUTES: readonly NavRouteItem[] = [
     endpoint: { method: 'GET', path: '/api/v1/auth/users' },
     minRoles: getAllowedRolesForEndpoint('GET', '/api/v1/auth/users'),
     phase: 9,
+    enabled: true,
+    group: 'team'
+  },
+  {
+    path: '/activity',
+    label: 'Activity log',
+    keywords: 'audit history changes who changed what',
+    iconName: 'history',
+    endpoint: { method: 'GET', path: '/api/v1/audit-logs' },
+    minRoles: getAllowedRolesForEndpoint('GET', '/api/v1/audit-logs'),
+    phase: 14,
     enabled: true,
     group: 'team'
   },

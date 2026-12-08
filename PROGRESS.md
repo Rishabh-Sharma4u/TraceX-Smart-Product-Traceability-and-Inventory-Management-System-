@@ -1,5 +1,5 @@
 # TraceX — PROGRESS.md
-> Updated: 2026-12-08 (Phases 0 to 13, the AI phase, redesign R1 to R7 and feature items 1 to 6 complete and committed; Phase 14 deployment is the last step)
+> Updated: 2026-12-08 (Phases 0 to 13, the AI phase, redesign R1 to R7 and feature items 1 to 8 complete and committed; Phase 14 deployment is the last step)
 
 ---
 
@@ -44,6 +44,8 @@
 | F5 | First-run owner setup and direct invitations | COMPLETE | 2026-10-26 | [Feature work](#feature-work-after-phase-13) |
 | F6 | Inspection assignments | COMPLETE | 2026-10-26 | [Feature work](#feature-work-after-phase-13) |
 | T1 | Final tidy: date-dependent test, review leftovers, SPEC and PROGRESS brought up to date | COMPLETE | 2026-12-08 | [Feature work](#feature-work-after-phase-13) |
+| F7 | Activity log page | COMPLETE | 2026-12-08 | [Feature work](#feature-work-after-phase-13) |
+| F8 | Lot family view (batches from the same source lot) | COMPLETE | 2026-12-08 | [Feature work](#feature-work-after-phase-13) |
 | 14 | Production preparation and deployment | NOT STARTED (planned as the last step: free hosting, CSP and security headers; no custom domain) | | |
 
 ---
@@ -468,6 +470,14 @@ Items picked by the team from the feature pick-list (26 Oct 2026). Each one was 
 - SPEC.md: version 1.0; D-23 and D-24 marked resolved; test stack, seed, Docker and products described as built; new endpoints and collections added.
 - Checks: backend `862` tests, `0` failures (MongoDB 7); frontend `163` unit tests in `28` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes.
 - Still open: H11 (CSP headers) moves with deployment in Phase 14. Playwright was not re-run in this step.
+
+### F7 and F8: Activity log and lot family (2026-12-08)
+
+- F7 Activity log: every important change was already written to `audit_logs`, but nobody could see it. Administrators now have an Activity log page (Team group in the sidebar) with filters for person, action, record type and dates, a paged table, a link to the batch for batch entries, and a details window that shows the reason and each changed field before and after. `GET /api/v1/audit-logs`, administrators only.
+- F8 Lot family: the batch page has a "Same source lot" section listing every active batch packed from the same lot and every shipment made from them (date, buyer, quantity). If one batch has a quality problem, this is the list of what else may be affected and where it went. `GET /api/v1/batches/:id/lot`, open to every signed-in role. It is the starting point for the recall centre.
+- Permission matrix: 85 rows (84 API operations, 595 RBAC tests).
+- A second date-dependent test was found: the batch-code year rollover test removed the live December 2026 counter, so a batch created later in the same run could get a code that already existed (`409`). The test months moved to 2030 and 2031.
+- Checks: backend `882` tests, `0` failures (MongoDB 7); frontend `173` unit tests in `30` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes.
 
 ---
 

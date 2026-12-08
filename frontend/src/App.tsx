@@ -9,6 +9,7 @@ import { RequireRole } from './auth/RequireRole';
 import { AppShell } from './layouts/AppShell';
 import {
   ActivatePage,
+  ActivityLogPage,
   SetupPage,
   ArchivedBatchesPage,
   ProductsPage,
@@ -147,6 +148,14 @@ export function App({ queryClient = defaultQueryClient }: { queryClient?: QueryC
                       element={
                         <RequireRole endpoint={{ method: 'GET', path: '/api/v1/auth/users' }}>
                           <TeamPage />
+                        </RequireRole>
+                      }
+                    />
+                    <Route
+                      path="/activity"
+                      element={
+                        <RequireRole endpoint={{ method: 'GET', path: '/api/v1/audit-logs' }}>
+                          <ActivityLogPage />
                         </RequireRole>
                       }
                     />

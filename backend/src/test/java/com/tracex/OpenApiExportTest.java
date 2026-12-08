@@ -108,8 +108,8 @@ public class OpenApiExportTest {
             }
         }
 
-        assertEquals(83, totalActiveMatrixRows, "Expected 83 total active matrix rows for phase <= 14 (82 /api/v1/** + 1 /actuator/health)");
-        assertEquals(82, matrixApiOperations.size(), "Expected 82 /api/v1/** matrix rows for phase <= 14");
+        assertEquals(85, totalActiveMatrixRows, "Expected 85 total active matrix rows for phase <= 14 (84 /api/v1/** + 1 /actuator/health)");
+        assertEquals(84, matrixApiOperations.size(), "Expected 84 /api/v1/** matrix rows for phase <= 14");
         assertEquals(matrixApiOperations, openApiOperations,
                 "OpenAPI operations must match active /api/v1/** rows in permission-matrix.csv 1-to-1 without test-only endpoints");
 

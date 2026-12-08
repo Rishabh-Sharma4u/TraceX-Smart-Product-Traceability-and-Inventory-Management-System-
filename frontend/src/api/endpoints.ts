@@ -50,6 +50,8 @@ import type {
   InviteMemberDto,
   ProductReportDto,
   SetupStatusDto,
+  AuditLogPageDto,
+  LotFamilyDto,
   ProductReportRequestDto,
   PublicTraceDto,
   ScanRequestDto,
@@ -358,6 +360,34 @@ export async function submitProductReport(payload: ProductReportRequestDto): Pro
 
 export async function fetchBatchReports(id: string): Promise<ProductReportDto[]> {
   const res = await apiRequest<ProductReportDto[]>(`/api/v1/batches/${encodeURIComponent(id)}/reports`, {
+    method: 'GET'
+  });
+  return res.data;
+}
+
+export interface AuditLogQuery {
+  page?: number | undefined;
+  limit?: number | undefined;
+  action?: string | undefined;
+  targetType?: string | undefined;
+  targetId?: string | undefined;
+  actor?: string | undefined;
+  /** Inclusive business dates (YYYY-MM-DD). */
+  from?: string | undefined;
+  to?: string | undefined;
+}
+
+/** Activity log: who changed what (admins only, pick-list #31). */
+export async function fetchAuditLogs(query: AuditLogQuery = {}): Promise<AuditLogPageDto> {
+  const res = await apiRequest<AuditLogPageDto>(`/api/v1/audit-logs${buildQueryString({ ...query })}`, {
+    method: 'GET'
+  });
+  return res.data ?? { data: [], total: 0, page: 1, limit: query.limit ?? 50, actions: [] };
+}
+
+/** Batches from the same source lot and their shipments (pick-list #22). */
+export async function fetchLotFamily(id: string): Promise<LotFamilyDto> {
+  const res = await apiRequest<LotFamilyDto>(`/api/v1/batches/${encodeURIComponent(id)}/lot`, {
     method: 'GET'
   });
   return res.data;

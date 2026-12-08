@@ -81,4 +81,6 @@ phase,method,path,super-admin,admin,manager,factory-manager,quality-inspector,di
 14,POST,/api/v1/setup,allow,allow,allow,allow,allow,allow,allow,public; one-time owner account with TRACEX_SETUP_CODE; locks after first use
 14,GET,/api/v1/batches/inspectors,allow,allow,allow,deny,deny,deny,deny,inspection assignments: active quality inspectors for the assign picker
 14,PATCH,/api/v1/batches/:id/inspector,allow,allow,allow,deny,deny,deny,deny,inspection assignments: give a batch to one inspector or clear it; only that inspector or an admin may then inspect it
+14,GET,/api/v1/audit-logs,allow,allow,deny,deny,deny,deny,deny,activity log: who changed what; read-only view of audit_logs with filters
+14,GET,/api/v1/batches/:id/lot,allow,allow,allow,allow,allow,allow,deny,lot family: active batches from the same source lot and their shipments; archived batches stay admin-only
 6,GET,/api/v1/dashboard/summary,allow,allow,allow,allow,allow,allow,deny,D-21 Proposed; pendingAccessRequests populated only for manager/admin/super-admin

@@ -232,6 +232,14 @@ export function buildPermissionsTypeScript(csvContent) {
     'export function canResolveShopperReports(user: PermissionSubject | null | undefined): boolean {',
     "  return canCallEndpoint(user, 'PATCH', '/api/v1/product-reports/:id/resolve');",
     '}',
+    '',
+    'export function canViewActivityLog(user: PermissionSubject | null | undefined): boolean {',
+    "  return canCallEndpoint(user, 'GET', '/api/v1/audit-logs');",
+    '}',
+    '',
+    'export function canViewLotFamily(user: PermissionSubject | null | undefined): boolean {',
+    "  return canCallEndpoint(user, 'GET', '/api/v1/batches/:id/lot');",
+    '}',
     ''
   );
 

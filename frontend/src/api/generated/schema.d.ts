@@ -1012,6 +1012,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/batches/{id}/lot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLotFamily"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/batches/inspectors": {
         parameters: {
             query?: never;
@@ -1116,6 +1132,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listLogs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2413,6 +2445,36 @@ export interface components {
             qrCodeDataUrl?: string;
             qrAbsoluteUrl?: string;
         };
+        ApiResponseLotFamilyDto: {
+            success?: boolean;
+            requestId?: string;
+            data?: components["schemas"]["LotFamilyDto"];
+            message?: string;
+            code?: string;
+            error?: string;
+            fieldErrors?: components["schemas"]["FieldErrorDto"][];
+        };
+        LotFamilyDto: {
+            sourceLotCode?: string;
+            village?: string;
+            batches?: components["schemas"]["BatchSummaryDto"][];
+            shipments?: components["schemas"]["ShipmentDto"][];
+            /** Format: int32 */
+            totalProduced?: number;
+            /** Format: int32 */
+            totalDispatched?: number;
+        };
+        ShipmentDto: {
+            batchId?: string;
+            batchCode?: string;
+            productName?: string;
+            /** Format: date */
+            dispatchDate?: string;
+            buyerName?: string;
+            /** Format: int32 */
+            quantity?: number;
+            unit?: string;
+        };
         ApiResponseListInspectorOptionDto: {
             success?: boolean;
             requestId?: string;
@@ -2471,6 +2533,44 @@ export interface components {
             method?: string;
             /** Format: date-time */
             createdAt?: string;
+        };
+        ApiResponseAuditLogPageDto: {
+            success?: boolean;
+            requestId?: string;
+            data?: components["schemas"]["AuditLogPageDto"];
+            message?: string;
+            code?: string;
+            error?: string;
+            fieldErrors?: components["schemas"]["FieldErrorDto"][];
+        };
+        AuditLogEntryDto: {
+            id?: string;
+            action?: string;
+            actorUsername?: string;
+            targetType?: string;
+            targetId?: string;
+            summary?: string;
+            reason?: string;
+            before?: {
+                [key: string]: Record<string, never>;
+            };
+            after?: {
+                [key: string]: Record<string, never>;
+            };
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        AuditLogPageDto: {
+            data?: components["schemas"]["AuditLogEntryDto"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            limit?: number;
+            /** Format: int32 */
+            count?: number;
+            actions?: string[];
         };
         AiStatus: {
             enabled?: boolean;
@@ -4173,6 +4273,28 @@ export interface operations {
             };
         };
     };
+    getLotFamily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLotFamilyDto"];
+                };
+            };
+        };
+    };
     listInspectors: {
         parameters: {
             query?: never;
@@ -4309,6 +4431,36 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListUserSummaryDto"];
+                };
+            };
+        };
+    };
+    listLogs: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                action?: string;
+                targetType?: string;
+                targetId?: string;
+                /** @description Part of a username, ignoring case */
+                actor?: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAuditLogPageDto"];
                 };
             };
         };

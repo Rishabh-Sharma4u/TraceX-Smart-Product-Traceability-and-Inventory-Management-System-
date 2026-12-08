@@ -3,7 +3,7 @@ info:
   title: OpenAPI definition
   version: v0
 servers:
-- url: http://localhost:40365
+- url: http://localhost:40513
   description: Generated server url
 paths:
   /api/v1/setup:
@@ -1397,6 +1397,24 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/ApiResponseBatchQrDto'
+  /api/v1/batches/{id}/lot:
+    get:
+      tags:
+      - batch-controller
+      operationId: getLotFamily
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseLotFamilyDto'
   /api/v1/batches/inspectors:
     get:
       tags:
@@ -1481,6 +1499,66 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/ApiResponseListUserSummaryDto'
+  /api/v1/audit-logs:
+    get:
+      tags:
+      - audit-log-controller
+      operationId: listLogs
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+      - name: action
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: targetType
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: targetId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: actor
+        in: query
+        description: "Part of a username, ignoring case"
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApiResponseAuditLogPageDto'
   /api/v1/ai/status:
     get:
       tags:
@@ -3966,6 +4044,65 @@ components:
           type: string
         qrAbsoluteUrl:
           type: string
+    ApiResponseLotFamilyDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/LotFamilyDto'
+        message:
+          type: string
+        code:
+          type: string
+        error:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldErrorDto'
+    LotFamilyDto:
+      type: object
+      properties:
+        sourceLotCode:
+          type: string
+        village:
+          type: string
+        batches:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchSummaryDto'
+        shipments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipmentDto'
+        totalProduced:
+          type: integer
+          format: int32
+        totalDispatched:
+          type: integer
+          format: int32
+    ShipmentDto:
+      type: object
+      properties:
+        batchId:
+          type: string
+        batchCode:
+          type: string
+        productName:
+          type: string
+        dispatchDate:
+          type: string
+          format: date
+        buyerName:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        unit:
+          type: string
     ApiResponseListInspectorOptionDto:
       type: object
       properties:
@@ -4096,6 +4233,76 @@ components:
         createdAt:
           type: string
           format: date-time
+    ApiResponseAuditLogPageDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+        requestId:
+          type: string
+        data:
+          $ref: '#/components/schemas/AuditLogPageDto'
+        message:
+          type: string
+        code:
+          type: string
+        error:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldErrorDto'
+    AuditLogEntryDto:
+      type: object
+      properties:
+        id:
+          type: string
+        action:
+          type: string
+        actorUsername:
+          type: string
+        targetType:
+          type: string
+        targetId:
+          type: string
+        summary:
+          type: string
+        reason:
+          type: string
+        before:
+          type: object
+          additionalProperties:
+            type: object
+        after:
+          type: object
+          additionalProperties:
+            type: object
+        createdAt:
+          type: string
+          format: date-time
+    AuditLogPageDto:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogEntryDto'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        limit:
+          type: integer
+          format: int32
+        count:
+          type: integer
+          format: int32
+        actions:
+          type: array
+          items:
+            type: string
     AiStatus:
       type: object
       properties:

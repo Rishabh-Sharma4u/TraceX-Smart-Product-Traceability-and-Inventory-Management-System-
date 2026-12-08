@@ -50,7 +50,7 @@ export const BACKDROP_KEY_ROUTES: Record<BackdropKey, readonly string[]> = {
   'dispatch': ['/dispatch'],
   'qr': ['/qr'],
   'trace-public': ['/trace/:token', '/trace/t/:token'],
-  'team': ['/team', '/users'],
+  'team': ['/team', '/users', '/activity'],
   'import': ['/import'],
   'notifications': ['/notifications', '/messages'],
   'settings': ['/profile', '/settings'],

@@ -1,5 +1,5 @@
 # TraceX — System Specification (SPEC.md)
-> Version: 1.0 (final build: Phases 0 to 13, the AI phase, UI redesign R1 to R7 and feature items 1 to 6)
+> Version: 1.1 (final build: Phases 0 to 13, the AI phase, UI redesign R1 to R7 and feature items 1 to 8)
 > Last updated: 2026-12-08
 
 ---
@@ -484,7 +484,7 @@ Indexes: `batchId`, `batchId + scannedAt desc`.
 `{ _id: "batch_TX-YYYY-MM", seq: N }` — atomic batch-code counter using `findOneAndUpdate + $inc + upsert`. Replaces the non-atomic `findOne + +1` pattern in the reference.
 
 #### `audit_logs` (new in rebuild)
-Append-only log for security-sensitive events: role changes, user deletions, super-admin actions, out-of-order dispatch overrides, failed login attempts above threshold. Fields: `action`, `actorId`, `actorUsername`, `targetId`, `targetType`, `before`, `after`, `reason`, `requestId`, `createdAt`.
+Append-only log for security-sensitive events: role changes, user deletions, super-admin actions, out-of-order dispatch overrides, failed login attempts above threshold. Fields: `action`, `actorId`, `actorUsername`, `targetId`, `targetType`, `before`, `after`, `reason`, `requestId`, `createdAt`. Administrators read it, newest first, on the Activity log page (`GET /api/v1/audit-logs`); nothing in the app edits or deletes entries.
 
 #### `dispatches` (new in rebuild — stored as `dispatchHistory[]` on `batches`)
 Dispatch events and out-of-order dispatch overrides are stored as a subdocument array `dispatchHistory[]` on the `Batch` document (mirroring `noteHistory[]`), rather than a separate collection. Fields per entry: `dispatchedBy`, `dispatchedAt` (`Instant`), `buyerName`, `dispatchDate` (`LocalDate`, `"YYYY-MM-DD"` string via `BatchLocalDateValueConverter` per D-17), `overrideReason`, `outOfOrder`.
@@ -868,6 +868,18 @@ Fields explicitly omitted: `farmerName`, `qrCodeDataUrl`, `priorityScore`, `trac
 |--------|------|------|----------|-------|
 | GET | /api/v1/batches/inspectors | Bearer | manager | Active quality inspectors for the assign picker |
 | PATCH | /api/v1/batches/:id/inspector | Bearer | manager | Give a batch to one inspector or clear it; `GET /api/v1/batches?assignedTo=me` lists an inspector's batches |
+
+#### Activity Log
+
+| Method | Path | Auth | Min Role | Notes |
+|--------|------|------|----------|-------|
+| GET | /api/v1/audit-logs | Bearer | admin | Read-only, newest first. Query: `page` (from 1), `limit` (1 to 200, default 50), `action`, `targetType`, `targetId`, `actor` (part of a username, any case), `from` and `to` (business dates, inclusive). Returns `{ data, total, page, limit, count, actions }`, where `actions` lists every action name for the filter. Bad paging or `from` after `to` gives `422 VALIDATION_ERROR` |
+
+#### Lot Family
+
+| Method | Path | Auth | Min Role | Notes |
+|--------|------|------|----------|-------|
+| GET | /api/v1/batches/:id/lot | Bearer | any | Every active batch with the same `sourceLotCode` (trimmed, any case, at most 200), sorted by pack date, plus `shipments` from their dispatch history (newest first; batches dispatched before the history existed use their top-level dispatch fields), `totalProduced` and `totalDispatched`. A batch with no lot code returns a family of one. An archived starting batch is `404` except for administrators |
 
 #### Dashboard Summary (`D-21` — Resolved)
 

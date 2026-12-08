@@ -5,6 +5,7 @@ import {
   Bell,
   Boxes,
   ClipboardCheck,
+  History,
   Home,
   Keyboard,
   LogOut,
@@ -77,6 +78,8 @@ function renderNavIcon(iconName: NavRouteItem['iconName']) {
       return <MessageSquare size={17} aria-hidden="true" />;
     case 'package':
       return <Package size={17} aria-hidden="true" />;
+    case 'history':
+      return <History size={17} aria-hidden="true" />;
   }
 }
 

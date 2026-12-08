@@ -24,11 +24,14 @@ public class BatchController {
     private final com.tracex.service.QrService qrService;
     private final com.tracex.service.NotificationService notificationService;
     private final com.tracex.service.InspectorAssignmentService inspectorAssignmentService;
+    private final com.tracex.service.LotFamilyService lotFamilyService;
 
     public BatchController(BatchService batchService, com.tracex.service.QrService qrService,
                            com.tracex.service.NotificationService notificationService,
-                           com.tracex.service.InspectorAssignmentService inspectorAssignmentService) {
+                           com.tracex.service.InspectorAssignmentService inspectorAssignmentService,
+                           com.tracex.service.LotFamilyService lotFamilyService) {
         this.inspectorAssignmentService = inspectorAssignmentService;
+        this.lotFamilyService = lotFamilyService;
         this.notificationService = notificationService;
         this.batchService = batchService;
         this.qrService = qrService;
@@ -102,6 +105,14 @@ public class BatchController {
             throw new com.tracex.exception.ResourceNotFoundException("Batch not found");
         }
         return ApiResponse.ok(batch, RequestIdContext.getOrCreate());
+    }
+
+    /** Lot family (pick-list #22): every active batch from the same source lot and where each one was shipped. */
+    @GetMapping("/{id}/lot")
+    public ApiResponse<LotFamilyDto> getLotFamily(@PathVariable String id,
+                                                  @AuthenticationPrincipal UserPrincipal principal) {
+        boolean admin = principal.getUser().isSuperAdmin() || principal.getUser().getRole() == com.tracex.model.Role.ADMIN;
+        return ApiResponse.ok(lotFamilyService.getFamily(id, admin), RequestIdContext.getOrCreate());
     }
 
     @PreAuthorize(Roles.DISPATCHERS)
