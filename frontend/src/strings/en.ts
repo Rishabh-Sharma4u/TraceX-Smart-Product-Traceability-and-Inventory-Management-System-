@@ -4,8 +4,7 @@
  */
 export const STRINGS = {
   app: {
-    name: 'TraceX',
-    tagline: 'Batch Freshness, Quality Inspection, and FEFO Dispatch System'
+    name: 'TraceX'
   },
   common: {
     skipToContent: 'Skip to main content',

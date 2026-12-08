@@ -30,12 +30,6 @@ export const SIGNED_IN_PAGE_BANNERS = true;
 
 export type BackdropVariant = 'banner' | 'side' | 'full';
 
-export interface RouteBackdropRule {
-  pattern: string;
-  key: BackdropKey;
-  variant: BackdropVariant;
-}
-
 /**
  * Authoritative mapping from each backdrop key to the routes that use it.
  * Every key has at least one route mapping.

@@ -1,7 +1,6 @@
 package com.tracex.security;
 
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -61,28 +60,5 @@ public class JwtService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
-    }
-
-    public String extractUserId(String token) {
-        Claims claims = parseClaims(token);
-        return claims.getSubject();
-    }
-
-    public Long extractTokenVersion(String token) {
-        Claims claims = parseClaims(token);
-        Object tv = claims.get("tv");
-        if (tv instanceof Number) {
-            return ((Number) tv).longValue();
-        }
-        return null;
-    }
-
-    public boolean validateToken(String token) {
-        try {
-            parseClaims(token);
-            return true;
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
-        }
     }
 }

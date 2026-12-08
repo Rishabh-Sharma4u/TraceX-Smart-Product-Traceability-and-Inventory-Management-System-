@@ -8,7 +8,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.Optional;
 
 public class BatchFreshness {
     public static final int URGENT_THRESHOLD_DAYS = 7;
@@ -65,10 +64,6 @@ public class BatchFreshness {
         return computeTier(days);
     }
 
-    public static Instant startOfTomorrow(Clock clock) {
-        return LocalDate.now(clock).plusDays(1).atStartOfDay(clock.getZone()).toInstant();
-    }
-
     public static String tomorrowDateString(Clock clock) {
         return LocalDate.now(clock).plusDays(1).toString();
     }
@@ -123,15 +118,6 @@ public class BatchFreshness {
                     )
             ));
         }
-    }
-
-    public static Optional<Instant> statusToMaxExpiry(String statusFilter, Instant now) {
-        if (statusFilter == null) return Optional.empty();
-        return switch (statusFilter.toUpperCase()) {
-            case "URGENT" -> Optional.of(now.plus(URGENT_THRESHOLD_DAYS, ChronoUnit.DAYS));
-            case "WARNING" -> Optional.of(now.plus(WARNING_THRESHOLD_DAYS, ChronoUnit.DAYS));
-            default -> Optional.empty();
-        };
     }
 }
 

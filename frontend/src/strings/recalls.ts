@@ -70,8 +70,6 @@ export const RECALL_STRINGS = {
   cancel: 'Cancel',
   closedToast: 'Recall closed',
   closeFailed: 'Could not close the recall',
-  closeNoteLabel: 'Closing note',
-  openBatch: 'Open batch',
 
   // Start dialog on the batch page
   start: 'Start recall',

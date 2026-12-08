@@ -205,7 +205,7 @@ Every component: default, hover, focus-visible (2px `--focus-ring`, 2px offset),
 
 ## 5. Copy (ux-copy)
 
-Rules: plain verbs, sentence case, no jargon (no "server", "derived", "tier", "token", "append-only", "role-scoped"), no em dashes, numbers in figures, "1 day" / "2 days". Same verb from button to toast. All strings move to `frontend/src/strings/` split by feature (`common.ts`, `dashboard.ts`, `batches.ts`, `fefo.ts`, `inspections.ts`, `import.ts`, `team.ts`, `account.ts`, `auth.ts`, `public.ts`), re-exported from `strings/index.ts`, with `en.ts` kept as an alias until every import moves.
+Rules: plain verbs, sentence case, no jargon (no "server", "derived", "tier", "token", "append-only", "role-scoped"), no em dashes, numbers in figures, "1 day" / "2 days". Same verb from button to toast. All strings move to `frontend/src/strings/` split by feature (`common.ts`, `dashboard.ts`, `batches.ts`, `fefo.ts`, `inspections.ts`, `import.ts`, `team.ts`, `account.ts`, `auth.ts`, `public.ts`). Each component imports the file it needs directly; `en.ts` still holds the shared app and common strings.
 
 | Page | Title | Subtitle / count line | Primary action | Empty state | Error |
 |---|---|---|---|---|---|

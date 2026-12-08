@@ -8,7 +8,6 @@ export const DASHBOARD_STRINGS = {
   createBatch: 'Create batch',
   openQueue: 'Open dispatch queue',
   needsActionHeading: 'Needs action',
-  needsActionLabel: 'Batches and requests that need action today',
   tiles: {
     expired: { label: 'Expired', context: 'Cannot be dispatched. Archive or correct them.' },
     urgent: { label: 'Expiring in 7 days', context: 'Dispatch these first.' },

@@ -85,13 +85,6 @@
   color: var(--text-primary);
 }
 
-.dropzoneHint {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-  max-width: 36rem;
-}
-
 .hiddenFileInput {
   display: none;
 }
@@ -171,12 +164,6 @@
   background: var(--status-warning-bg);
   border: 1px solid var(--status-warning-border);
   color: var(--status-warning-fg);
-}
-
-.alertInfo {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
-  color: var(--text-primary);
 }
 
 .mappingList {
@@ -337,15 +324,6 @@
   background: var(--status-expired-bg);
   color: var(--status-expired-fg);
   border-color: var(--status-expired-border);
-}
-
-.progressTrack {
-  width: 100%;
-  height: 10px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
 }
 
 .progressBar {

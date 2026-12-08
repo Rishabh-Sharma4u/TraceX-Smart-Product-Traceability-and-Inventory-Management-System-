@@ -163,7 +163,6 @@
 | @vitest/coverage-v8 | 3.1.2 |
 | jsdom | 26.1.0 |
 | @testing-library/react | 16.3.0 |
-| @testing-library/user-event | 14.6.1 |
 | @testing-library/jest-dom | 6.6.3 |
 | axe-core | 4.10.3 |
 | vitest-axe | 0.1.0 |

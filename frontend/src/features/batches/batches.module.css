@@ -96,26 +96,6 @@
   outline: none;
 }
 
-.chipGroup {
-  composes: chipGroup from '../../components/ui/console.module.css';
-}
-
-.chip {
-  composes: chip from '../../components/ui/console.module.css';
-}
-
-.chipActive {
-  composes: chipActive from '../../components/ui/console.module.css';
-}
-
-.chipValue {
-  composes: chipValue from '../../components/ui/console.module.css';
-}
-
-.chipClear {
-  composes: chipClear from '../../components/ui/console.module.css';
-}
-
 .clearLink {
   min-height: 2rem;
   padding: 0 var(--space-2);

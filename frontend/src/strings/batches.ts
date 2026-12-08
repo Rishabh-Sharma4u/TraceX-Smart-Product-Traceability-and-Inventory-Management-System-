@@ -56,6 +56,5 @@ export const BATCH_STRINGS = {
     errorTitle: 'Could not load archived batches',
     loading: 'Loading archived batches'
   },
-  allStatuses: 'All',
-  allProducts: 'All products'
+  allStatuses: 'All'
 } as const;

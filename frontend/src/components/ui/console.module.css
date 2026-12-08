@@ -90,13 +90,6 @@
   border: none;
 }
 
-.menuHeading {
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-}
-
 .settingRow {
   min-width: 23rem;
   white-space: nowrap;
@@ -711,7 +704,6 @@ a.statCard:hover {
   justify-content: flex-end;
   gap: var(--space-2);
 }
-
 
 /* Ask TraceX answer inside the command palette (AI phase) */
 .askPanel {

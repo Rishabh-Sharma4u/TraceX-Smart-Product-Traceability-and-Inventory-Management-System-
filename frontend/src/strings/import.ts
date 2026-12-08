@@ -76,8 +76,7 @@ export const IMPORT_STRINGS = {
     fileLine: (file: string) => `${file}. Reference:`,
     errorReport: (n: number) => `Download error list (${n})`,
     another: 'Import another file',
-    totals: { inserted: 'Batches added', skipped: 'Duplicates skipped', errored: 'Rows with errors', total: 'Rows read' },
-    errorsCaption: 'Rows that were not imported'
+    totals: { inserted: 'Batches added', skipped: 'Duplicates skipped', errored: 'Rows with errors', total: 'Rows read' }
   },
   history: {
     title: 'Recent imports',

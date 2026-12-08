@@ -14,6 +14,5 @@ export const AUTH_LAYOUT_STRINGS = {
   statusPreviewLabel: 'Freshness labels used across TraceX',
   signIn: 'Sign in',
   requestAccess: 'Request access',
-  newHere: 'New to TraceX? Ask for an account and an administrator will review it.',
-  photoCredit: (author: string) => `Photo: ${author}`
+  newHere: 'New to TraceX? Ask for an account and an administrator will review it.'
 } as const;

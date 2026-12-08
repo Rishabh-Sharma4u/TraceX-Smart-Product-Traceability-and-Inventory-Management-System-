@@ -63,9 +63,6 @@ export interface BatchArchiveDto {
   deleteNote?: string;
 }
 export type BatchDispatchDto = components['schemas']['BatchDispatchDto'];
-export type NoteHistoryEntryDto = components['schemas']['NoteHistoryEntry'];
-export type DispatchHistoryEntryDto = components['schemas']['DispatchHistoryEntry'];
-export type QualityCheckDto = components['schemas']['QualityCheck'];
 
 export type BatchPageResultDto = Omit<components['schemas']['BatchPageResult'], 'data'> & {
   data?: BatchSummaryDto[];
@@ -107,7 +104,6 @@ export type SetupStatusDto = components['schemas']['SetupStatusDto'];
 export type FirstRunSetupDto = components['schemas']['FirstRunSetupDto'];
 export type InviteMemberDto = components['schemas']['InviteMemberDto'];
 export type InspectorOptionDto = components['schemas']['InspectorOptionDto'];
-export type InspectorAssignmentDto = components['schemas']['InspectorAssignment'];
 export type ProductReportRequestDto = components['schemas']['ProductReportRequestDto'];
 export type ProductReportDto = components['schemas']['ProductReportDto'];
 export type ResolveProductReportDto = components['schemas']['ResolveProductReportDto'];
@@ -192,4 +188,3 @@ export type RecallSummaryDto = components['schemas']['RecallSummaryDto'];
 export type RecallPreviewDto = components['schemas']['RecallPreviewDto'];
 export type RecallPreviewRequestDto = components['schemas']['RecallPreviewRequest'];
 export type RecallCreateRequestDto = components['schemas']['RecallCreateRequest'];
-export type RecallHoldDto = components['schemas']['RecallHold'];
