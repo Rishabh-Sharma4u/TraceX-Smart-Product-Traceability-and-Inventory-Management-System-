@@ -25,6 +25,15 @@ export const AUTH_LAYOUT_STRINGS = {
     stubLabel: 'For shoppers',
     stubTitle: 'Bought a TraceX pack?',
     stubBody: 'Scan the QR code on it with your phone camera to see where it came from. You do not need an account.',
-    photoCredit: 'Terrace farms, Uttarakhand. Photo: Ketan Pandey, Unsplash.'
+    photoCredit: 'Terrace farms, Uttarakhand. Photo: Ketan Pandey, Unsplash.',
+    /** The legend beside the label explains its four steps, in the same order and numbers. */
+    legendHeading: 'Know every batch from farm lot to shelf',
+    legendLabel: 'How to read the label',
+    legend: [
+      { step: 'Farm lot', text: 'The source lot and the farmer it came from are recorded when the batch is made.' },
+      { step: 'Pack', text: 'Each batch gets a code, a pack date, a best-before date and a QR label for the pack.' },
+      { step: 'Inspect', text: 'A quality inspector answers eight checks. A failed inspection puts the batch on hold.' },
+      { step: 'Dispatch', text: 'The batch that expires first ships first, and shoppers scan the pack to see where it came from.' }
+    ]
   }
 } as const;

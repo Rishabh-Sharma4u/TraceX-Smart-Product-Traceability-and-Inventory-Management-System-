@@ -64,6 +64,14 @@ describe('sign-in and access pages (UI fix wave 3)', () => {
     expect(screen.getByTestId('auth-label-stub')).toHaveTextContent('Scan the QR code on it with your phone camera');
     expect(screen.queryByTestId('auth-preview')).toBeNull();
     expect(screen.getByTestId('page-backdrop-label-auth')).toBeInTheDocument();
+    // The legend beside the label explains the same four steps
+    const legend = screen.getByRole('list', { name: 'How to read the label' });
+    expect(Array.from(legend.querySelectorAll('li')).map((li) => li.firstChild?.textContent)).toEqual([
+      'Farm lot',
+      'Pack',
+      'Inspect',
+      'Dispatch'
+    ]);
   });
 
   it('starts the access request with no role picked and asks for one', async () => {

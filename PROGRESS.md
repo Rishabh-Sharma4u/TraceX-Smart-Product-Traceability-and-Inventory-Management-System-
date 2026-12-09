@@ -573,9 +573,9 @@ The strict UI and UX audit of 8 December 2026 scored TraceX 6 out of 10 and list
 
 #### Sign-in page redesign: pack label (2026-12-09, for review)
 
-- Yash found the sign-in page generic (split photo, icon bullets, badge row, centred form). He picked the pack label direction: the form is printed like a TraceX batch label over the full photo, with the four steps TraceX records, a solid ink button, and a tear-off stub telling shoppers to scan the QR on the pack. Only `/login` changes; the other auth pages keep the side layout until the label is approved.
+- Yash found the sign-in page generic (split photo, icon bullets, badge row, centred form). He picked the pack label direction: the form is printed like a TraceX batch label over the full photo, with the four steps TraceX records, a legend on the left of wide screens that explains those steps (added after Yash said the empty left side looked bad), a solid ink button, and a tear-off stub telling shoppers to scan the QR on the pack. Only `/login` changes; the other auth pages keep the side layout until the label is approved.
 - New `--label-*` colour tokens (light and dark) with 9 new contrast pairs; `PageBackdrop` full variant has a `bare` option for pages that draw their own panel.
-- Checks: frontend `214` unit tests in `36` files (new: the label, its four steps and the shopper stub); lint, typecheck, check:banned and check:contrast pass; sign-in browser suites (phase 5, 5.1 and R4) pass, with P51-E2E-02 now measuring the side layout on Request access; 6 screenshot scans of `/login` (1440, 1280, 390 px, light and dark) with 0 axe violations.
+- Checks: frontend `214` unit tests in `36` files (new: the label, its four steps, the legend and the shopper stub); lint, typecheck, check:banned and check:contrast pass; sign-in browser suites (phase 5, 5.1 and R4) pass, with P51-E2E-02 now measuring the side layout on Request access; 6 screenshot scans of `/login` (1440, 1280, 390 px, light and dark) with 0 axe violations.
 
 ---
 

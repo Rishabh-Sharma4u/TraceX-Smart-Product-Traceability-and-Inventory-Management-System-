@@ -133,6 +133,19 @@ export function AuthLayout({
             <ThemeToggle compact />
           </header>
           <main id="main-content" tabIndex={-1} className={styles.labelMain}>
+            <section className={styles.labelLegend} aria-labelledby="auth-label-legend-heading" data-testid="auth-label-legend">
+              <h2 id="auth-label-legend-heading" className={styles.labelLegendHeading}>
+                {L.legendHeading}
+              </h2>
+              <ol className={styles.labelLegendList} aria-label={L.legendLabel}>
+                {L.legend.map((item) => (
+                  <li key={item.step}>
+                    <span className={styles.labelLegendStep}>{item.step}</span>
+                    <span className={styles.labelLegendText}>{item.text}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
             <div className={styles.labelSheet} data-testid="auth-label">
               <section className={styles.label} aria-labelledby="auth-page-heading">
                 <div className={styles.labelHead}>
