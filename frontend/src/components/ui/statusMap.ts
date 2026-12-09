@@ -33,7 +33,7 @@ export interface BadgeVisualConfig {
   label: string;
   toneClass: string;
   Icon: typeof CircleCheck;
-  /** Strong (filled) badges are kept for states that stop work: Expired and On hold. */
+  /** Strong (filled) badges are kept for states that stop work: Expired, On hold and Failed (DESIGN.md §3.2). */
   strong?: boolean;
 }
 
@@ -90,8 +90,9 @@ export const STATUS_BADGE_MAP: Record<StatusBadgeValue, BadgeVisualConfig> = {
   },
   FAILED: {
     label: STATUS_STRINGS.FAILED,
-    toneClass: styles.badgeDanger ?? '',
-    Icon: ShieldX
+    toneClass: styles.badgeDangerStrong ?? '',
+    Icon: ShieldX,
+    strong: true
   },
 
   // Access request statuses

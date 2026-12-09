@@ -10,7 +10,6 @@ export const TRACE_STRINGS = {
   bestBefore: 'Best before',
   packed: 'Packed',
   origin: 'From',
-  productCode: 'Product code',
   notRecorded: 'Not recorded',
   /** The banner at the top of the page, worked out from the best-before date (also for dispatched packs). */
   freshness: {

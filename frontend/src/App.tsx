@@ -9,35 +9,37 @@ import { RequireRole } from './auth/RequireRole';
 import { AppShell } from './layouts/AppShell';
 import {
   ActivatePage,
-  ActivityLogPage,
-  RecallDetailPage,
-  RecallsPage,
   SetupPage,
+  ForgotPasswordPage,
+  HomePage,
+  LoginPage,
+  LegacyTracePage,
+  NotFoundPage,
+  PrivacyPage,
+  PublicTracePage,
+  RequestAccessPage,
+  ResetPasswordPage,
+  TermsPage,
+  VerifyOtpPage
+} from './pages';
+import {
+  ActivityLogPage,
   ArchivedBatchesPage,
-  ProductsPage,
   BatchDetailPage,
   BatchesPage,
   DashboardPage,
   FefoPage,
-  ForgotPasswordPage,
-  HomePage,
   ImportPage,
   InspectionsPage,
-  LoginPage,
   MessagesPage,
-  LegacyTracePage,
-  NotFoundPage,
   NotificationsPage,
-  PrivacyPage,
+  ProductsPage,
   ProfilePage,
-  PublicTracePage,
-  RequestAccessPage,
-  ResetPasswordPage,
+  RecallDetailPage,
+  RecallsPage,
   SettingsPage,
-  TeamPage,
-  TermsPage,
-  VerifyOtpPage
-} from './pages';
+  TeamPage
+} from './pages/appPages';
 
 const DevStyleguidePage = import.meta.env.DEV
   ? lazy(() => import('./features/styleguide/StyleguidePage'))

@@ -44,3 +44,55 @@
   flex-direction: column;
   gap: 2px;
 }
+
+/* Start recall from the Recalls page: batch search (UI fix wave 6) */
+.pickStatus:empty {
+  display: none;
+}
+
+.pickHint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.pickList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.pickRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+}
+
+.pickRow + .pickRow {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pickFacts {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.pickCode {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-semibold);
+}
+
+.pickMeta {
+  color: var(--text-secondary);
+}

@@ -278,6 +278,13 @@
   margin: 0 auto;
 }
 
+/* Shown while a signed-in page loads for the first time */
+.pageLoading {
+  display: grid;
+  place-items: center;
+  min-height: 40vh;
+}
+
 /* Mobile Drawer (< 1024px) */
 .drawerBackdrop {
   position: fixed;
@@ -321,6 +328,8 @@
 
   .mobileBrand {
     display: inline-block;
+    /* Room on both sides so the wordmark does not touch the menu and search buttons (UI fix wave 6) */
+    margin: 0 var(--space-2);
   }
 
   .topBar {

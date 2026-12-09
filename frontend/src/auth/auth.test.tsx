@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -188,6 +188,8 @@ describe('API Client, Token Store, Route Guards, and Auth Screens (Part D)', () 
     renderWithAuthRouter(['/admin-check']);
     await waitFor(() => {
       expect(screen.getByTestId('forbidden-state')).toBeInTheDocument();
+      // The no-access card is the whole page, so it carries the page's h1 (UI fix wave 6)
+      expect(within(screen.getByTestId('forbidden-state')).getByRole('heading', { level: 1 })).toBeInTheDocument();
     });
   });
 

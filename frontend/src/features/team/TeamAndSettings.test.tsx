@@ -172,16 +172,15 @@ describe('TeamPage and SettingsPage (Phase 9)', () => {
     await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith('u-qi', { deleteNote: 'Left the company' }));
   });
 
-  it('SettingsPage lists recent sign-ins and changes the theme', async () => {
+  it('SettingsPage changes the theme; recent sign-ins now live on Profile', async () => {
     mockAuth(MANAGER);
-    vi.spyOn(Endpoints, 'fetchMyLoginHistory').mockResolvedValue([
-      { id: 'e-1', browser: 'Chrome', os: 'Windows', device: 'Desktop', method: 'password', createdAt: '2026-10-21T09:00:00Z' }
-    ]);
+    const historySpy = vi.spyOn(Endpoints, 'fetchMyLoginHistory').mockResolvedValue([]);
 
     render(<SettingsPage />, { wrapper });
 
-    expect(await screen.findByText('Chrome')).toBeInTheDocument();
-    expect(screen.getByText('Windows')).toBeInTheDocument();
+    expect(await screen.findByTestId('settings-display-card')).toBeInTheDocument();
+    expect(screen.queryByText('Recent sign-ins')).not.toBeInTheDocument();
+    expect(historySpy).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByTestId('settings-mode-select'), { target: { value: 'dark' } });
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');

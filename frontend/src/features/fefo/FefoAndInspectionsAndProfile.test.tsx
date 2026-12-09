@@ -50,6 +50,8 @@ describe('FefoPage, InspectionsPage, and ProfilePage (Phase 6 Part D)', () => {
   beforeEach(() => {
     window.sessionStorage.clear();
     vi.restoreAllMocks();
+    // Profile shows recent sign-ins (UI fix wave 6)
+    vi.spyOn(Endpoints, 'fetchMyLoginHistory').mockResolvedValue([]);
   });
 
   it('renders FefoPage ranked queue, expired list, exceptions list, and opens DispatchDialog', async () => {
@@ -395,6 +397,30 @@ describe('FefoPage, InspectionsPage, and ProfilePage (Phase 6 Part D)', () => {
         expect.objectContaining({ username: 'manager' })
       );
     });
+  });
+
+  it('shows recent sign-ins next to Sign out everywhere on the Profile page', async () => {
+    vi.spyOn(Endpoints, 'fetchMyLoginHistory').mockResolvedValue([
+      { id: 'e-1', browser: 'Chrome', os: 'Windows', device: 'Desktop', method: 'password', createdAt: '2026-10-21T09:00:00Z' },
+      { id: 'e-2', browser: 'Other', os: 'Android', device: 'Mobile', method: 'password', createdAt: '2026-10-20T09:00:00Z' }
+    ]);
+    renderWithAuth(<ProfilePage />, {
+      id: 'u-mgr',
+      name: 'Operations Manager',
+      username: 'manager',
+      email: 'manager@tracex.demo',
+      role: 'manager',
+      superAdmin: false,
+      active: true
+    });
+
+    const card = screen.getByTestId('profile-sessions-card');
+    expect(within(card).getByTestId('profile-logout-all-btn')).toBeInTheDocument();
+    const history = await within(card).findByTestId('profile-login-history');
+    expect(within(history).getByRole('table', { name: 'Recent sign-ins' })).toBeInTheDocument();
+    expect(within(history).getAllByText('Chrome').length).toBeGreaterThan(0);
+    // The server's "Other" becomes plain words
+    expect(within(history).getAllByText(/Unknown browser/).length).toBeGreaterThan(0);
   });
 
   it('asks for the current password only when the email changes, and sends it with the update', async () => {

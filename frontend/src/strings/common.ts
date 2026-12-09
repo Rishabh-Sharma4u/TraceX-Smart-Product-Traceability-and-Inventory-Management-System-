@@ -44,6 +44,7 @@ export const SHELL_STRINGS = {
   signOutAllTitle: 'Sign out on every device?',
   signOutAllBody:
     'Every browser signed in to your account, including this one, is signed out now. You will need your password to sign in again.',
+  pageLoading: 'Loading page',
   shortcutsTitle: 'Keyboard shortcuts',
   shortcutsOpen: 'Show keyboard shortcuts',
   shortcuts: [

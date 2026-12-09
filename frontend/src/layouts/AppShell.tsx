@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Archive,
@@ -18,7 +18,6 @@ import {
   Settings,
   Shield,
   ShieldAlert,
-  ShieldOff,
   Truck,
   Upload,
   Users,
@@ -35,13 +34,13 @@ import { getEnabledNavRoutes, type NavRouteItem } from '../routes/navConfig';
 import {
   Button,
   CommandPalette,
-  ConfirmDialog,
   DisplayMenu,
   Kbd,
   LiveIndicator,
   OfflineBanner,
   ShortcutsDialog,
-  SkipLink
+  SkipLink,
+  Spinner
 } from '../components/ui';
 import { STRINGS } from '../strings/en';
 import { SHELL_STRINGS } from '../strings/common';
@@ -100,7 +99,7 @@ function initialsOf(name: string): string {
 }
 
 export function AppShell() {
-  const { user, logout, logoutAll } = useAuth();
+  const { user, logout } = useAuth();
   usePreferencesSync();
   useLiveUpdates();
   const { prefs, setSidebarCollapsed } = useTheme();
@@ -111,13 +110,11 @@ export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [confirmLogoutAllOpen, setConfirmLogoutAllOpen] = useState(false);
-  const [isRevokingAll, setIsRevokingAll] = useState(false);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
   const goPendingAt = useRef<number>(0);
 
-  const navItems = getEnabledNavRoutes(user);
+  const navItems = getEnabledNavRoutes(user).filter((item) => item.sidebar !== false);
   const operationsItems = navItems.filter((item) => item.group === 'operations');
   const teamItems = navItems.filter((item) => item.group === 'team');
 
@@ -257,16 +254,6 @@ export function AppShell() {
         >
           <span className={styles.fadeLabel}>{STRINGS.common.signOut}</span>
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setConfirmLogoutAllOpen(true)}
-          title={compact ? STRINGS.common.signOutAll : undefined}
-          leftIcon={<ShieldOff size={15} />}
-          data-testid={scope === 'desktop' ? 'sign-out-all-btn' : 'mobile-sign-out-all-btn'}
-        >
-          <span className={styles.fadeLabel}>{STRINGS.common.signOutAll}</span>
-        </Button>
       </div>
       <nav aria-label={SHELL_STRINGS.legalNavLabel} className={`${styles.legalLinks} ${styles.fadeLabel}`}>
         <NavLink to="/privacy">{SHELL_STRINGS.privacy}</NavLink>
@@ -355,7 +342,16 @@ export function AppShell() {
           </header>
 
           <main id="main-content" tabIndex={-1} className={styles.mainContent}>
-            <Outlet />
+            {/* Signed-in pages load on first visit (pages/appPages.ts) */}
+            <Suspense
+              fallback={
+                <div className={styles.pageLoading}>
+                  <Spinner size="lg" label={SHELL_STRINGS.pageLoading} />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </main>
         </div>
       </div>
@@ -403,24 +399,6 @@ export function AppShell() {
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
-      <ConfirmDialog
-        open={confirmLogoutAllOpen}
-        onClose={() => setConfirmLogoutAllOpen(false)}
-        title={SHELL_STRINGS.signOutAllTitle}
-        description={SHELL_STRINGS.signOutAllBody}
-        confirmLabel={STRINGS.common.signOutAll}
-        variant="danger"
-        isLoading={isRevokingAll}
-        onConfirm={async () => {
-          setIsRevokingAll(true);
-          try {
-            await logoutAll();
-          } finally {
-            setIsRevokingAll(false);
-            setConfirmLogoutAllOpen(false);
-          }
-        }}
-      />
     </div>
   );
 }

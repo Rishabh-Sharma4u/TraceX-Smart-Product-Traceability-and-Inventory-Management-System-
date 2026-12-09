@@ -35,6 +35,11 @@ export interface NavRouteItem {
   group: 'operations' | 'team';
   /** Extra words the command palette matches, e.g. the old page names (redesign R7). */
   keywords?: string;
+  /**
+   * False keeps the page out of the sidebar but still in the command palette (UI fix wave 6), for pages
+   * the sidebar already reaches another way, such as Archived batches under the Batches tabs.
+   */
+  sidebar?: boolean;
 }
 
 /**
@@ -120,7 +125,10 @@ export const NAV_ROUTES: readonly NavRouteItem[] = [
   {
     path: '/batches/archived',
     label: 'Archived batches',
+    keywords: 'deleted removed batches',
     iconName: 'archive',
+    // Reached from the Archived tab on Batches, so it is not repeated in the sidebar
+    sidebar: false,
     endpoint: { method: 'GET', path: '/api/v1/batches/archived' },
     minRoles: getAllowedRolesForEndpoint('GET', '/api/v1/batches/archived'),
     phase: 6,

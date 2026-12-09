@@ -24,6 +24,7 @@ export const IMPORT_STRINGS = {
     fileLabel: 'Upload CSV file',
     columnsTitle: 'Columns TraceX reads',
     required: 'required',
+    optional: 'optional',
     columnIdsSummary: 'Exact column names for the CSV header',
     columnIdsNote: 'Use these names in the first row of the file and TraceX matches them automatically.'
   },

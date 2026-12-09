@@ -12,7 +12,8 @@ import { RECALL_STRINGS as R } from '../../strings/recalls';
 interface StartRecallDialogProps {
   open: boolean;
   onClose: () => void;
-  batch: BatchDetailDto;
+  /** Only the id and the source lot are used, so a batch from a list or search works as well as a full one. */
+  batch: Pick<BatchDetailDto, 'id' | 'sourceLotCode'>;
 }
 
 function fieldErrorsOf(err: unknown): Record<string, string> {

@@ -2,6 +2,7 @@ package com.tracex.service;
 
 import com.tracex.model.AccessRequest;
 import com.tracex.model.AccessRequestStatus;
+import com.tracex.model.AuditLog;
 import com.tracex.model.Batch;
 import com.tracex.model.Inspection;
 import com.tracex.model.Product;
@@ -21,6 +22,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -103,12 +105,13 @@ public class SeedRunner implements CommandLineRunner {
             throw new IllegalStateException(msg);
         }
 
-        log.info("Executing idempotent database seed for demo users, access requests, products, batches, and inspections...");
+        log.info("Executing idempotent database seed for demo users, access requests, products, batches, inspections and activity log...");
         seedUsers();
         seedAccessRequests();
         seedProducts();
         seedBatches();
         seedInspections();
+        seedActivityLog();
 
         log.info("Database seeding completed.");
     }
@@ -401,6 +404,71 @@ public class SeedRunner implements CommandLineRunner {
                 inspectorName,
                 inspectorUsername
         );
+    }
+
+    /**
+     * Activity log demo entries (UI fix wave 6), so the page is not empty on a fresh demo database. Each entry
+     * matches something the seed already made: the two demo dispatches, the three demo inspections and the
+     * approved and rejected access requests. Keyed by fixed ids: each run points an entry at the current record
+     * (seeded records can be recreated with new ids) but keeps the time it was first written, and real entries
+     * are never touched. Every summary starts with [DEMO] so a reader can tell them from real actions.
+     */
+    public synchronized void seedActivityLog() {
+        Instant now = clock.instant();
+        java.time.LocalDate today = java.time.LocalDate.now(clock);
+        String prefix = String.format("TX-%04d-%02d-", today.getYear(), today.getMonthValue());
+
+        addDemoActivity("demo-activity-01", "coordinator", "BATCH_DISPATCHED", "BATCH", batchIdOf(prefix + "008"),
+                "[DEMO] Batch dispatched: " + prefix + "008 (150 Kg; override=false)", now.minus(5, ChronoUnit.DAYS));
+        addDemoActivity("demo-activity-02", "coordinator", "BATCH_DISPATCHED", "BATCH", batchIdOf(prefix + "009"),
+                "[DEMO] Batch dispatched: " + prefix + "009 (150 Kg; override=false)", now.minus(2, ChronoUnit.DAYS));
+        addDemoActivity("demo-activity-03", "inspector", "INSPECTION_CREATED", "INSPECTION", latestInspectionIdOf(prefix + "002"),
+                "[DEMO] Inspection created for batch " + prefix + "002 with verdict PASSED", now.minus(Duration.ofHours(26)));
+        addDemoActivity("demo-activity-04", "inspector", "INSPECTION_CREATED", "INSPECTION", latestInspectionIdOf(prefix + "003"),
+                "[DEMO] Inspection created for batch " + prefix + "003 with verdict FAILED", now.minus(Duration.ofHours(25)));
+        addDemoActivity("demo-activity-05", "inspector", "INSPECTION_CREATED", "INSPECTION", latestInspectionIdOf(prefix + "004"),
+                "[DEMO] Inspection created for batch " + prefix + "004 with verdict FLAGGED", now.minus(Duration.ofHours(24)));
+        addDemoActivity("demo-activity-06", "superadmin", "ACCESS_REQUEST_APPROVED", "ACCESS_REQUEST",
+                accessRequestIdOf("approved.applicant@tracex.demo"),
+                "[DEMO] Access request approved for approved.applicant@tracex.demo", now.minus(Duration.ofHours(20)));
+        addDemoActivity("demo-activity-07", "admin", "ACCESS_REQUEST_REJECTED", "ACCESS_REQUEST",
+                accessRequestIdOf("rejected.applicant@tracex.demo"),
+                "[DEMO] Access request rejected for rejected.applicant@tracex.demo", now.minus(Duration.ofHours(6)));
+    }
+
+    private String batchIdOf(String batchCode) {
+        Batch batch = mongoTemplate.findOne(new Query(Criteria.where("batchCode").is(batchCode)), Batch.class);
+        return batch != null ? batch.getId() : null;
+    }
+
+    private String latestInspectionIdOf(String batchCode) {
+        Inspection inspection = mongoTemplate.findOne(
+                new Query(Criteria.where("batchCode").is(batchCode).and("isLatest").is(true)), Inspection.class);
+        return inspection != null ? inspection.getId() : null;
+    }
+
+    private String accessRequestIdOf(String email) {
+        return accessRequestRepository.findByEmail(email).map(AccessRequest::getId).orElse(null);
+    }
+
+    private void addDemoActivity(String id, String actorUsername, String action, String targetType, String targetId,
+                                 String summary, Instant at) {
+        Query byId = new Query(Criteria.where("_id").is(id));
+        if (targetId == null) {
+            // The record it describes is gone, so a link would lead nowhere
+            mongoTemplate.remove(byId, AuditLog.class);
+            return;
+        }
+        Update update = new Update()
+                .set("action", action)
+                .set("actorId", userRepository.findByUsername(actorUsername).map(User::getId).orElse("seed"))
+                .set("actorUsername", actorUsername)
+                .set("targetType", targetType)
+                .set("targetId", targetId)
+                .set("summary", summary)
+                .set("requestId", "demo-seed")
+                .setOnInsert("createdAt", at);
+        mongoTemplate.upsert(byId, update, AuditLog.class);
     }
 
     private void upsertSeedInspection(String batchCode, String status, int rating, boolean firstItemPassed,

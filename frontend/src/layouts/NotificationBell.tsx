@@ -11,7 +11,7 @@ export function NotificationBell() {
   const label = unread > 0 ? `Notifications, ${unread} unread` : 'Notifications';
 
   return (
-    <Link to="/notifications" className={styles.bellLink} aria-label={label} data-testid="notification-bell">
+    <Link to="/notifications" className={styles.bellLink} aria-label={label} title={label} data-testid="notification-bell">
       <Bell size={18} aria-hidden="true" />
       {unread > 0 ? (
         <span className={styles.bellBadge} data-testid="notification-bell-count" aria-hidden="true">

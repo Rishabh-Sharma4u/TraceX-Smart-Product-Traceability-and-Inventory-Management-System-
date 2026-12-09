@@ -17,7 +17,26 @@ export const NOTIFICATION_STRINGS = {
   loading: 'Loading notifications',
   markedToast: (n: number) => (n === 1 ? '1 marked as read' : `${n} marked as read`),
   nothingToMark: 'Nothing left to mark',
-  markFailed: 'Could not mark notifications as read'
+  markFailed: 'Could not mark notifications as read',
+  noRecent: 'No updates in the last 7 days.',
+  // Open items (UI fix wave 6): work that stays listed until it is dealt with, above the 7-day feed
+  openItems: {
+    heading: 'Needs action',
+    subtitle: 'These stay here until someone deals with them.',
+    requests: (n: number) => (n === 1 ? '1 access request is waiting for review' : `${n} access requests are waiting for review`),
+    requestsHint: (n: number) => (n === 1 ? 'Approve or reject it on the Team page.' : 'Approve or reject them on the Team page.'),
+    requestsLink: 'Review requests',
+    expired: (n: number) => (n === 1 ? '1 batch has expired' : `${n} batches have expired`),
+    expiredHint: 'Expired stock must not be shipped. Take it off the shelf and archive the batch with a reason.',
+    expiredLink: 'See expired batches',
+    held: (n: number) => (n === 1 ? '1 batch is on quality hold' : `${n} batches are on quality hold`),
+    heldHint: 'The latest inspection failed, so it cannot be dispatched until a new inspection passes.',
+    heldLinkOne: 'Open the batch',
+    heldLinkMany: 'See the dispatch queue',
+    recalled: (n: number) => (n === 1 ? '1 batch is held by a recall' : `${n} batches are held by a recall`),
+    recalledHint: 'Contact the buyers on the recall page, then close the recall.',
+    recalledLink: 'See recalls'
+  }
 } as const;
 
 export const MESSAGE_STRINGS = {

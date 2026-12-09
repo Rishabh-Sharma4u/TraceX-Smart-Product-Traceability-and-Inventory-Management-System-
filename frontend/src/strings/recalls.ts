@@ -8,7 +8,26 @@ export const RECALL_STRINGS = {
   loading: 'Loading recalls',
   errorTitle: 'Could not load recalls',
   emptyOpenTitle: 'No open recalls',
-  emptyOpenBody: 'Start a recall from a batch page when a batch must come off the market.',
+  emptyOpenBody: 'Use Start recall when a batch must come off the market.',
+  emptyOpenBodyViewOnly: 'Managers, administrators and quality inspectors start a recall when a batch must come off the market.',
+
+  // Start recall from this page (UI fix wave 6): find the batch first, then the usual recall dialog
+  pick: {
+    title: 'Start a recall',
+    description: 'Find the batch to recall. In the next step you can recall its whole source lot.',
+    searchLabel: 'Batch code or lot code',
+    searchHint: 'Type at least 2 characters. Product and farmer names match too.',
+    idle: 'Matching batches show here as you type.',
+    loading: 'Searching batches',
+    none: (term: string) => `No batch matches "${term}".`,
+    error: 'Could not search batches. Try again.',
+    resultsLabel: 'Matching batches',
+    lot: (lot: string) => `Lot ${lot}`,
+    noLot: 'No source lot',
+    onHold: 'Already on hold by a recall',
+    choose: (code: string) => `Recall ${code}`,
+    more: (shown: number) => `Showing the first ${shown} matches. Type more of the code to narrow them down.`
+  },
   emptyClosedTitle: 'No closed recalls',
   emptyClosedBody: 'Closed recalls stay here as a record.',
   caption: 'Recalls',

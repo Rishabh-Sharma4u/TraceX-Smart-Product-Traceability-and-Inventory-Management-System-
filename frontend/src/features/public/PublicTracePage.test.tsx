@@ -99,7 +99,9 @@ describe('PublicTracePage & LegacyTracePage (Phase 7 Part C & D)', () => {
 
     // Field assertions
     expect(screen.getByTestId('trace-product-name')).toHaveTextContent('Organic Forest Honey');
-    expect(screen.getByTestId('trace-sku')).toHaveTextContent('OFH-500');
+    // Shoppers do not need the internal product code (UI fix wave 6)
+    expect(screen.queryByTestId('trace-sku')).toBeNull();
+    expect(screen.queryByText('OFH-500')).toBeNull();
     expect(screen.getByTestId('trace-village')).toHaveTextContent('Lansdowne');
     expect(screen.getByTestId('trace-pack-date')).toHaveTextContent('1 Apr 2026');
     expect(screen.getByTestId('trace-expiry-date')).toHaveTextContent('10 Oct 2026');

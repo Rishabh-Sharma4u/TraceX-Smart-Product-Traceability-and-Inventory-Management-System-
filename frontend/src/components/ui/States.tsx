@@ -100,21 +100,25 @@ export interface ForbiddenStateProps {
   description?: string;
   requiredRoles?: string[];
   action?: ReactNode;
+  /** 1 when the card is the whole page (a role guard), so the page still has a main heading (UI fix wave 6). */
+  headingLevel?: 1 | 2;
 }
 
 export function ForbiddenState({
   title = STRINGS.states.forbiddenTitle,
   description = STRINGS.states.forbiddenBody,
   requiredRoles,
-  action
+  action,
+  headingLevel = 2
 }: ForbiddenStateProps) {
   usePageTitle(title);
+  const Heading = headingLevel === 1 ? 'h1' : 'h2';
   return (
     <div className={styles.stateCard} role="alert" data-testid="forbidden-state">
       <div className={`${styles.stateIcon} ${styles.stateIconDanger}`} aria-hidden="true">
         <ShieldAlert size={22} />
       </div>
-      <h2 className={styles.stateTitle}>{title}</h2>
+      <Heading className={styles.stateTitle}>{title}</Heading>
       <p className={styles.stateDescription}>
         {description}
         {requiredRoles && requiredRoles.length > 0 ? ` ${STRINGS.states.forbiddenRoles(requiredRoles)}` : ''}
@@ -170,6 +174,11 @@ export interface PageHeaderProps {
   priority?: boolean | undefined;
   /** Browser tab title when it should differ from the heading; the heading is used otherwise. */
   documentTitle?: string | undefined;
+  /**
+   * Photo banner height (UI fix wave 6). "compact" (the default) is about 88px and grows with its content,
+   * so lists and detail pages start higher up. "full" (176px on desktop) is kept for the dashboard.
+   */
+  bannerSize?: 'full' | 'compact' | undefined;
 }
 
 export function Breadcrumbs({ items, onBanner = false }: { items: BreadcrumbItem[]; onBanner?: boolean }) {
@@ -202,13 +211,24 @@ export function PageHeader({
   meta,
   backdropKey,
   priority,
-  documentTitle
+  documentTitle,
+  bannerSize = 'compact'
 }: PageHeaderProps) {
   usePageTitle(documentTitle ?? title);
   if (backdropKey && SIGNED_IN_PAGE_BANNERS) {
+    const compact = bannerSize === 'compact';
     return (
-      <header className={styles.pageHeaderWithBackdrop} data-testid="page-header">
-        <PageBackdrop backdropKey={backdropKey} variant="banner" priority={priority}>
+      <header
+        className={`${styles.pageHeaderWithBackdrop} ${compact ? styles.pageHeaderCompact : ''}`.trim()}
+        data-testid="page-header"
+        data-banner-size={bannerSize}
+      >
+        <PageBackdrop
+          backdropKey={backdropKey}
+          variant="banner"
+          priority={priority}
+          className={compact ? styles.backdropBannerCompact : undefined}
+        >
           <div className={styles.bannerHeaderCopy}>
             {breadcrumbs && breadcrumbs.length > 0 ? <Breadcrumbs items={breadcrumbs} onBanner /> : null}
             <h1 className={styles.bannerTitle}>{title}</h1>

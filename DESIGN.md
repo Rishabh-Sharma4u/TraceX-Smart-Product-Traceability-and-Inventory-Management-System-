@@ -117,7 +117,9 @@ Keep the token architecture as is: 3 palettes x light/dark x accents (auto, coba
 | On hold | latest verdict FAILED | `Lock` | new `--status-hold-*` (deep red-brown light, muted rose dark) | **strong** |
 | Dispatched | DISPATCHED | `Truck` | `--status-info-*` | subtle |
 | Missing expiry | EXCEPTION | `CircleHelp` | `--status-neutral-*` | subtle, dashed border |
-| Passed / Flagged / Failed / Not inspected | inspection verdicts | `ShieldCheck` / `ShieldAlert` / `ShieldX` / `Shield` | success / warning / danger / neutral | subtle |
+| Passed / Flagged / Failed / Not inspected | inspection verdicts | `ShieldCheck` / `ShieldAlert` / `ShieldX` / `Shield` | success / warning / danger / neutral | subtle; Failed is **strong** |
+
+**Badge rule (UI fix wave 6):** every status is an outlined (subtle) badge, except the states that stop work, which are solid: Expired, On hold and Failed. Expiring (yellow, `Clock`) and Expiring soon (orange, `AlarmClock`, bold) differ in hue, icon and weight, and each freshness badge has a tooltip with its window ("8 to 30 days of shelf life left", "7 days or fewer of shelf life left"). The names stay as they are.
 
 Labels are sentence case. Internal enum names (URGENT, WARNING) never reach the screen. On hold is derived in the browser from `qualityCheck.status === 'FAILED'`, matching the server's `QUALITY_HOLD` rule (D-19).
 
@@ -176,21 +178,21 @@ Every component: default, hover, focus-visible (2px `--focus-ring`, 2px offset),
 
 | Component | Variants / anatomy | Specific states and rules |
 |---|---|---|
-| **Button** | primary, secondary, quiet (was ghost), danger; sm 32px, md 40px; icon-only needs `aria-label`. | Loading: spinner replaces left icon, label stays, `aria-busy`. Only one primary per view region. Danger is never the default focus. |
+| **Button** | primary, secondary, quiet (was ghost), danger; sm 32px, md 40px; icon-only needs `aria-label`. | Loading: spinner replaces left icon, label stays, `aria-busy`. Only one primary per view region. Danger is never the default focus. An icon-only button shows its `aria-label` as a tooltip unless it has its own `title`. |
 | **Field** | label, control, help, error. | Error: `--status-danger-border`, message below with icon, linked by `aria-describedby`. Required marked with text "(required)" for screen readers. |
 | **Select** | native select styled; FilterChip menu for filters. | Same as Field. |
 | **FilterChip** (new) | suggested (`+ Status`), active (`Status: Expiring soon  x`). | "Clear filters" quiet link only when any chip is active. |
 | **Table** | toolbar (search, chips, density, count), header, rows, footer pagination. | Sortable header buttons with `aria-sort`; arrow on hover, persistent on sorted column. From 1280px wide the table grows with the page (no fixed-height scroll box) and its header sticks under the top bar; it measures itself and falls back to a sideways scroll only when the columns do not fit. Below 1280px it scrolls sideways inside its box. Loading: 6 skeleton rows of the current density. Empty: EmptyState in the table body. Error: ErrorState with retry in the body. Caption visually hidden. Codes, dates, numbers never wrap. Row hover `--bg-elevated`; whole row not clickable (link on the code) to keep keyboard order clean. |
-| **Dialog** | title, body, footer actions right-aligned. | Focus trap, Escape closes unless the form is dirty (then asks), opens with 150ms rise. |
+| **Dialog** | title, body, footer actions right-aligned. | Focus trap, Escape closes unless the form is dirty (then asks), opens with 150ms rise. Below 640px the footer sticks to the bottom of the dialog while a long form scrolls. |
 | **ConfirmDialog** | names the item and the effect; buttons are outcomes ("Archive batch" / "Keep batch"). | Safe button focused by default. Loading state on confirm. |
 | **Toast** | success, error, info; title + one line; optional action link ("View batch"). | `aria-live="polite"` (errors `assertive`), 5s, pauses on hover/focus. Copy matches the action verb ("Batch archived"). |
 | **StatusBadge** | statuses in 3.2; subtle and strong. | 2px radius, 20px high, 12px text, 14px icon. |
 | **ShelfLifeRail** (new) | 4px track + fill + "N days left" / "Expired N days ago" / "Dispatched". | `role="img"` with `aria-label` "Shelf life 8% left, 1 day left". Hidden for dispatched batches. |
 | **Tabs** | underline tabs with counts ("Users 7", "Requests 9"). | Arrow keys move, Home/End, `aria-selected`. |
-| **Sidebar** | groups (Operations, Team), items with icon + label, selected marker 2px accent bar, user menu at the foot. | Collapses to a drawer under 1024px (existing focus trap kept). |
+| **Sidebar** | groups (Operations, Team), items with icon + label, selected marker 2px accent bar, user menu at the foot. | Collapses to a drawer under 1024px (existing focus trap kept). A page reached another way is left out (Archived batches is a tab on Batches) but stays in the command palette. The foot has Sign out only; Sign out everywhere is on Profile. |
 | **TopBar** | breadcrumbs (left), command palette trigger with "Ctrl K" hint, LiveIndicator, NotificationBell, Display menu. | On mobile: menu button, page title, palette icon, bell. |
 | **Breadcrumbs** | `nav aria-label="Breadcrumb"`, last item `aria-current="page"`. | Shown on detail and archived pages. |
-| **PageHeader** | title, count chips from the API, actions, optional photo banner. | Banner 176 / 144 / 112px that grows with content; flat scrim; title, subtitle and counts in white over the scrim; actions wrap under the title below 640px. Count chips link to the filtered view. |
+| **PageHeader** | title, count chips from the API, actions, optional photo banner. | Two banner sizes (UI fix wave 6): compact (the default, about 88px, 24px title) for list and detail pages, and full (176 / 144 / 112px) for the dashboard. Both grow with content; flat scrim; title, subtitle and counts in white over the scrim; actions wrap under the title below 640px. Count chips link to the filtered view. |
 | **AuthSplitLayout** | Photo panel with what TraceX does, 45% form panel. Below 1024px the header comes first, then a thin photo strip with no text, then the form. The Sign in and Request access buttons on the photo appear only on pages whose card does not already offer them (not on /login or /request-access). | Only a light/dark icon button with a tooltip in the header. Same shell for every sign-in page. |
 | **StatCard** | label, value (30px tabular), one-line context, link. | Neutral until the value is above zero, then a 2px left border in its status colour. Shows a dash and "Not available" if the field is null. Never hardcoded numbers. |
 | **Timeline** | item: icon badge, title, time (mono), body; condensed items for minor events. | Ordered newest first on detail, oldest first on the public page. Group breaks stated in text. |
@@ -199,7 +201,7 @@ Every component: default, hover, focus-visible (2px `--focus-ring`, 2px offset),
 | **EmptySection** | section heading + one line + optional action. | For a section on a detail page with nothing in it yet ("Not dispatched yet."), so an empty section takes one line, not a large empty card. |
 | **ActionMenu** | secondary button with a down arrow ("More") + a menu of actions with icons; destructive items in red, last. | `aria-haspopup="menu"`, `aria-expanded`. Enter, Space or Down opens on the first item, Up on the last; arrows, Home and End move; Escape and Tab close and return focus to the button. Drawn in a layer above the page so a photo banner cannot clip it; scrolling or resizing closes it. On a photo banner the button keeps its dark fill when hovered or open. |
 | **CommandPalette** (new) | input, groups: Pages, Batches (live search), Actions (role-filtered: Create batch, Record inspection). | Ctrl/Cmd+K or "/" opens, Escape closes, arrow keys move, Enter opens. Typing a full batch code jumps to it. `role="dialog"` + combobox/listbox pattern. Debounced 200ms. |
-| **LiveIndicator** (new) | Live (green dot + "Live"), Reconnecting (amber + "Reconnecting"), Offline (neutral + "Offline"). | Tooltip with last event time. Polite live region announces changes. Needs `openEventStream` to report its state (frontend only). |
+| **LiveIndicator** (new) | Live (green dot + "Live"), Reconnecting (amber + "Reconnecting"), Offline (neutral + "Offline"). | Tooltip with last event time. Polite live region announces changes. Needs `openEventStream` to report its state (frontend only). The word shows at every width, phones included, so the state never rests on colour. |
 | **UserMenu** (new) | avatar initials, name, role; menu: Profile, Settings, Privacy Policy, Terms and Conditions, Sign out, Sign out everywhere. | Replaces the three sidebar buttons. |
 | **DisplayMenu** (new) | theme toggle, palette, accent, density, page photos. | Mirrors Settings > Display. |
 
@@ -255,8 +257,9 @@ Tooltips (only where a control is unclear): density ("Row height"), palette trig
 Breakpoints: mobile < 640, tablet 640 to 1023, desktop >= 1024. All pages: PageHeader, then content; skeleton after 300ms; ErrorState with retry; role-aware empty state.
 
 ### 6.1 App shell
-- Desktop: sidebar 240px fixed, top bar 56px sticky. Content max 1440px, gutters 24px.
-- Mobile: top bar with menu, title, palette icon, bell; drawer for nav; DisplayMenu inside the drawer.
+- Desktop: sidebar 240px fixed, top bar 56px sticky. Content max 1440px, gutters 24px. Every list page uses the full content width; only single-form pages (Settings) use a 40rem column.
+- Mobile: top bar with menu, wordmark (8px of room on each side), palette icon, Live, bell; drawer for nav; DisplayMenu inside the drawer.
+- Signed-in pages load on first visit (each is its own file in the build), with a centred "Loading page" spinner in the content area. Public pages (home, sign-in, shopper trace) load with the app.
 - Keyboard: Ctrl+K / "/" palette, "?" shortcuts dialog, G then D/B/F/I to Dashboard, Batches, FEFO, Inspections.
 
 ### 6.2 Dashboard
@@ -293,23 +296,23 @@ Breakpoints: mobile < 640, tablet 640 to 1023, desktop >= 1024. All pages: PageH
 - Chips for verdict, tabs All / Mine with counts. Record inspection dialog unchanged in behaviour; checklist as a grid of 8 yes/no toggles with labels; verdict guard message inline.
 
 ### 6.8 Import
-- Stepper with done / current / upcoming states. Column chips show human names only. Validation preview table with error rows first. Rollback confirm names job and count. Leave guard while a job is mapped but not committed.
+- Stepper with done / current / upcoming states. Column chips show human names only, in sentence case, each tagged "required" or "optional". Validation preview table with error rows first. Rollback confirm names job and count. Leave guard while a job is mapped but not committed.
 
 ### 6.9 Team
 - Tabs Users / Requests / Recycle bin with counts. Search. Row menu (Change role, Deactivate, Delete). Delete and reject confirmations unchanged in behaviour, copy updated.
 
 ### 6.10 Notifications and messages
-- Notifications grouped Today / Yesterday / Earlier, each row links to its record.
+- Notifications: a "Needs action" list first (pending access requests for administrators, expired batches, batches on quality hold, batches held by a recall), from the dashboard summary, with links that say where they go and only to pages the role can open. Then the 7-day feed grouped Today / Yesterday / Earlier, each row linking to its record. The page is not "all caught up" while anything needs action.
 - Messages: channel list on the left (desktop), unread dot, composer pinned at the bottom.
 
 ### 6.11 Profile and settings
-- Profile: details, password, sessions; plain copy. Settings: Display (moved here fully), Recent sign-ins table with "Unknown browser" for unparsed agents.
+- Profile: details, password, and "Where you are signed in" with Sign out everywhere and the Recent sign-ins list (a table on wide screens, cards on phones, "Unknown browser" for unparsed agents). Settings: Display only.
 
 ### 6.12 Auth pages
 - Desktop: left panel 40% (brand panel or approved photo), right form 60%; mobile: no top band, wordmark above the form. Top bar has only the wordmark and a light/dark toggle.
 
 ### 6.13 Public QR trace
-- Single column 560px max. Product name as the title, batch code (mono) and origin village. Rail with "Best before 24 Oct 2026, 1 day left" in consumer words (Fresh / Use soon / Past best before / Shipped). Short timeline: Packed, Quality checked (verdict), Shipped (status only). Traceability note. Footer: company line, Privacy Policy, Terms and Conditions with proper spacing. Invalid link: one panel, no nesting.
+- Single column 560px max. Product name as the title, batch code (mono), packed date and origin village. No internal product code (SKU) for shoppers. Rail with "Best before 24 Oct 2026, 1 day left" in consumer words (Fresh / Use soon / Past best before / Shipped). Short timeline: Packed, Quality checked (verdict), Shipped (status only). Traceability note. Footer: company line, Privacy Policy, Terms and Conditions with proper spacing. Invalid link: one panel, no nesting.
 
 ### 6.14 Legal pages
 - Centred 70ch column, on-page contents list, no side panel, "Last updated" at the top.
@@ -318,6 +321,9 @@ Breakpoints: mobile < 640, tablet 640 to 1023, desktop >= 1024. All pages: PageH
 - Every component in every state, all 6 palette/mode pairs and accents, the status set and rails, density examples.
 
 ---
+
+### 6.16 Recalls
+- Open and Closed tabs with counts. Managers, administrators and quality inspectors get a red "Start recall" button in the header (UI fix wave 6): a search by batch code, lot code, product or farmer (the batch list search, 8 results), then the same two-step recall dialog as the batch page, which offers the whole source lot. Batches already held by a recall cannot be chosen. Other roles see who can start a recall in the empty state.
 
 ## 7. Checks to add
 

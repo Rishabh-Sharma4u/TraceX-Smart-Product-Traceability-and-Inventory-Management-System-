@@ -8,6 +8,7 @@ import type { StatusBadgeValue } from './statusMap';
 import { askTraceX, fetchAiStatus, fetchBatches } from '../../api/endpoints';
 import type { AiAskAnswerDto } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
+import { useDebounced } from '../../hooks/useDebounced';
 import { canCreateBatch, canViewBatches } from '../../auth/permissions.generated';
 import { getEnabledNavRoutes } from '../../routes/navConfig';
 import { PALETTE_STRINGS } from '../../strings/common';
@@ -45,15 +46,6 @@ export function askFilterToListUrl(filter: AiAskAnswerDto['filter']): string {
   if (filter?.search) params.set('search', filter.search);
   const qs = params.toString();
   return qs ? `/batches?${qs}` : '/batches';
-}
-
-function useDebounced(value: string, delayMs: number): string {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), delayMs);
-    return () => clearTimeout(t);
-  }, [value, delayMs]);
-  return debounced;
 }
 
 /**

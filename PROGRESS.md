@@ -552,6 +552,18 @@ The strict UI and UX audit of 8 December 2026 scored TraceX 6 out of 10 and list
 - On a photo banner, a secondary button keeps its dark fill when hovered or when its menu is open (before, hover turned it light with light text).
 - Checks: frontend `205` unit tests in `35` files (new: the More menu opens, moves and closes with the keyboard; the inspection section); lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes. No backend change.
 
+#### Wave 6: faster first load, recall and inbox shortcuts, and layout tidy-up (2026-12-09)
+
+- Signed-in pages now load the first time someone opens them. The main file a shopper downloads after a QR scan went from 777 kB to 524 kB (217 kB to 152 kB compressed); the rest is React, the router and the sign-in form libraries.
+- The shopper page no longer shows the internal product code.
+- Recalls page: managers, administrators and quality inspectors can start a recall from there with a search by batch code, lot code, product or farmer. It opens the same recall dialog as the batch page. Batches already held by a recall cannot be picked.
+- Notifications start with a "Needs action" list (pending access requests, expired batches, batches on quality hold, batches held by a recall) above the 7-day feed, and the page no longer says "all caught up" while anything is open.
+- The Activity log has 7 demo entries on a fresh database (two dispatches, three inspections, an approved and a rejected access request), each marked [DEMO] and matching a seeded record.
+- List and detail pages use a compact photo banner (about 90 to 115px); the dashboard keeps the full one.
+- Badges: solid only for Expired, On hold and Failed; every freshness badge has a tooltip with its window.
+- Small fixes: tooltips on icon-only buttons, the Live word shows on phones, more room around the wordmark on phones, no second Archived batches link in the sidebar, recent sign-ins and Sign out everywhere together on Profile (cards on phones), dialog buttons stay in view on phones, import labels in sentence case with "optional" tags, Notifications uses the same width as other list pages, and the no-access page has an h1.
+- Checks: backend `934` tests, `0` failures (new: demo activity entries follow the seeded records and keep their time); frontend `213` unit tests in `36` files (new: lazy pages, Start recall from the Recalls page, open items, sign-ins on Profile, no-access heading); lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes.
+
 ---
 
 ## UI/UX Redesign

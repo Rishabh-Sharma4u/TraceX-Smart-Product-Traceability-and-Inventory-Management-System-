@@ -192,6 +192,12 @@
   text-underline-offset: 2px;
 }
 
+/* A single form card on a page of its own (Settings): readable line length, left-aligned */
+.formColumn {
+  width: 100%;
+  max-width: 40rem;
+}
+
 .twoColumnGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

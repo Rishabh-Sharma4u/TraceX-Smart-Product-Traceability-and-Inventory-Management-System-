@@ -263,6 +263,67 @@ describe('RecallsPage', () => {
     expect(await screen.findByText('No closed recalls')).toBeInTheDocument();
   });
 
+  it('hides Start recall from roles that cannot start one and says who can', async () => {
+    vi.spyOn(Endpoints, 'fetchRecalls').mockResolvedValue([]);
+    renderAt('/recalls', <Route path="/recalls" element={<RecallsPage />} />);
+
+    expect(await screen.findByText('No open recalls')).toBeInTheDocument();
+    expect(screen.getByText(/Managers, administrators and quality inspectors start a recall/)).toBeInTheDocument();
+    expect(screen.queryByTestId('recalls-start-btn')).not.toBeInTheDocument();
+  });
+
+  it('lets a manager find a batch by lot code and start a recall from the Recalls page', async () => {
+    mockAuth(MANAGER);
+    vi.spyOn(Endpoints, 'fetchRecalls').mockResolvedValue([]);
+    const searchSpy = vi.spyOn(Endpoints, 'fetchBatches').mockResolvedValue({
+      data: [
+        { id: 'b1', batchCode: 'TX-2026-12-001', productName: 'Turmeric powder', sku: 'TUR-250', sourceLotCode: 'LOT-77', status: 'READY' },
+        {
+          id: 'b9',
+          batchCode: 'TX-2026-12-009',
+          productName: 'Turmeric powder',
+          sku: 'TUR-250',
+          sourceLotCode: 'LOT-77',
+          status: 'READY',
+          recallHold: { recallId: 'r0', recallCode: 'RC-2026-12-000' }
+        }
+      ],
+      total: 2,
+      page: 1,
+      limit: 8
+    });
+    const previewSpy = vi.spyOn(Endpoints, 'previewRecall').mockResolvedValue(PREVIEW);
+    renderAt('/recalls', <Route path="/recalls" element={<RecallsPage />} />);
+
+    expect(await screen.findByText('Use Start recall when a batch must come off the market.')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('recalls-start-btn'));
+    expect(screen.getByText('Matching batches show here as you type.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('recall-pick-search'), { target: { value: 'LOT-77' } });
+    const results = await screen.findByTestId('recall-pick-results');
+    expect(searchSpy).toHaveBeenCalledWith({ search: 'LOT-77', limit: 8, page: 1 });
+    expect(within(results).getByText(/Already on hold by a recall/)).toBeInTheDocument();
+    expect(screen.getByTestId('recall-pick-TX-2026-12-009')).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId('recall-pick-TX-2026-12-001'));
+    // The normal recall dialog opens for the chosen batch, offering its whole lot
+    expect(await screen.findByRole('option', { name: 'Every active batch from lot LOT-77' })).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('recall-reason-detail'), { target: { value: 'Small stones found in two packs.' } });
+    fireEvent.click(screen.getByTestId('recall-check-btn'));
+    await waitFor(() => expect(previewSpy).toHaveBeenCalledWith(expect.objectContaining({ batchId: 'b1', scope: 'LOT' })));
+  });
+
+  it('says when no batch matches the search', async () => {
+    mockAuth(MANAGER);
+    vi.spyOn(Endpoints, 'fetchRecalls').mockResolvedValue([]);
+    vi.spyOn(Endpoints, 'fetchBatches').mockResolvedValue({ data: [], total: 0, page: 1, limit: 8 });
+    renderAt('/recalls', <Route path="/recalls" element={<RecallsPage />} />);
+
+    fireEvent.click(await screen.findByTestId('recalls-start-btn'));
+    fireEvent.change(screen.getByTestId('recall-pick-search'), { target: { value: 'TX-9999' } });
+    expect(await screen.findByTestId('recall-pick-none')).toHaveTextContent('No batch matches "TX-9999".');
+  });
+
   it('shows the Recalls page in the sidebar for every signed-in role', () => {
     for (const u of [MANAGER, DISPATCHER, FACTORY]) {
       expect(getEnabledNavRoutes(u).some((r) => r.path === '/recalls')).toBe(true);

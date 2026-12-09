@@ -7,6 +7,7 @@ import type { NotificationDto } from '../../api/types';
 import { Button, EmptyState, ErrorState, PageHeader, Skeleton, useToast } from '../../components/ui';
 import { formatTimestamp } from '../../lib/dates';
 import { NOTIFICATION_STRINGS as S } from '../../strings/inbox';
+import { OpenItems, useOpenItems } from './OpenItems';
 
 /** Where a notification's "Open" link goes, if anywhere. */
 export function notificationLink(n: NotificationDto): string | null {
@@ -47,8 +48,8 @@ export function groupByDay(items: NotificationDto[], now: Date = new Date()): { 
 }
 
 /**
- * Notifications (Phase 10, redesigned in R2): the caller's own notifications from the last 7 days,
- * newest first, grouped by day.
+ * Notifications (Phase 10, redesigned in R2): open items that need action first (UI fix wave 6), then
+ * the caller's own notifications from the last 7 days, newest first, grouped by day.
  */
 export function NotificationsPage() {
   const queryClient = useQueryClient();
@@ -78,6 +79,7 @@ export function NotificationsPage() {
 
   const items = query.data?.items ?? [];
   const unread = query.data?.unreadCount ?? 0;
+  const openItems = useOpenItems();
 
   return (
     <div className={styles.page} data-testid="notifications-page">
@@ -102,6 +104,8 @@ export function NotificationsPage() {
         }
       />
 
+      <OpenItems items={openItems} />
+
       {query.isLoading ? (
         <Skeleton label={S.loading} className={styles.skeleton} />
       ) : query.isError ? (
@@ -111,7 +115,14 @@ export function NotificationsPage() {
           onRetry={() => void query.refetch()}
         />
       ) : items.length === 0 ? (
-        <EmptyState title={S.emptyTitle} description={S.emptyBody} />
+        openItems.length > 0 ? (
+          // Not "all caught up" while open items are listed above
+          <p className={styles.noRecent} data-testid="notifications-no-recent">
+            {S.noRecent}
+          </p>
+        ) : (
+          <EmptyState title={S.emptyTitle} description={S.emptyBody} />
+        )
       ) : (
         <div className={styles.groups} data-testid="notifications-list">
           {groupByDay(items).map((group) => (

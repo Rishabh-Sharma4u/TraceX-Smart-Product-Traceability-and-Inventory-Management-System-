@@ -73,19 +73,19 @@ const FALLBACK_SCHEMA_COLUMNS: ImportColumnDto[] = [
     required: true,
     type: 'string',
     example: 'WBJC',
-    hint: 'Matches Product.sku (preferred) or falls back to Product Name'
+    hint: "The product's SKU from the catalogue. If it is blank, the product name is used."
   },
   {
     key: 'productName',
-    label: 'Product Name',
+    label: 'Product name',
     required: false,
     type: 'string',
     example: 'Wild Berry Juice Concentrate',
-    hint: 'Used only if Product SKU is omitted; must match an active catalogue product'
+    hint: 'Used only when Product SKU is blank. Must match a product in the catalogue.'
   },
   {
     key: 'sourceLotCode',
-    label: 'Source Lot Code',
+    label: 'Source lot code',
     required: true,
     type: 'string',
     example: 'LOT-UK-2026-104',
@@ -93,7 +93,7 @@ const FALLBACK_SCHEMA_COLUMNS: ImportColumnDto[] = [
   },
   {
     key: 'farmerName',
-    label: 'Farmer Name',
+    label: 'Farmer name',
     required: true,
     type: 'string',
     example: 'Kundan Bisht',
@@ -109,11 +109,11 @@ const FALLBACK_SCHEMA_COLUMNS: ImportColumnDto[] = [
   },
   {
     key: 'quantityProduced',
-    label: 'Quantity Produced',
+    label: 'Quantity produced',
     required: true,
     type: 'number',
     example: '120',
-    hint: 'Whole or decimal quantity >= 1'
+    hint: '1 or more. Decimals are allowed.'
   },
   {
     key: 'unit',
@@ -134,7 +134,7 @@ const FALLBACK_SCHEMA_COLUMNS: ImportColumnDto[] = [
   },
   {
     key: 'packDate',
-    label: 'Pack Date',
+    label: 'Pack date',
     required: true,
     type: 'date',
     example: '2026-10-01',
@@ -670,7 +670,8 @@ export function ImportPage() {
               {schemaColumns.map((col) => (
                 <li key={col.key} className={`${styles.schemaChip} ${col.required ? styles.schemaChipRequired : ''}`}>
                   {col.label}
-                  {col.required ? <span className={styles.requiredTag}>{S.upload.required}</span> : null}
+                  {/* Say "optional" too, so a column without a tag is never a guess (UI fix wave 6) */}
+                  <span className={styles.requiredTag}>{col.required ? S.upload.required : S.upload.optional}</span>
                 </li>
               ))}
             </ul>

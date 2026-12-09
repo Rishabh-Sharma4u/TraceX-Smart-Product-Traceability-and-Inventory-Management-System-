@@ -19,6 +19,7 @@ import { STRINGS } from '../../strings/en';
 import { SHELL_STRINGS } from '../../strings/common';
 import { EMPTY_VALUE } from '../../lib/format';
 import { GoogleLinkCard } from './GoogleLinkCard';
+import { SignInHistory } from './SignInHistory';
 
 export function ProfilePage() {
   const { user, setAuthenticatedSession, logoutAll, refreshSession } = useAuth();
@@ -322,6 +323,7 @@ export function ProfilePage() {
                 Sign out everywhere
               </Button>
             </div>
+            <SignInHistory />
           </section>
 
           <GoogleLinkCard />

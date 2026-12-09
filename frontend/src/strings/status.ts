@@ -24,6 +24,20 @@ export const STATUS_STRINGS = {
   ARCHIVED: 'Archived'
 } as const;
 
+/**
+ * Tooltip on a badge that says what the status means (UI fix wave 6), so "Expiring" and
+ * "Expiring soon" are told apart by their window as well as their colour and icon.
+ */
+export const STATUS_HINTS: Partial<Record<keyof typeof STATUS_STRINGS, string>> = {
+  READY: 'More than 30 days of shelf life left',
+  WARNING: '8 to 30 days of shelf life left',
+  URGENT: '7 days or fewer of shelf life left',
+  EXPIRED: 'Past its best-before date. Do not ship.',
+  ON_HOLD: 'The latest inspection failed. It cannot be dispatched.',
+  FAILED: 'Failed inspection. The batch is on hold.',
+  EXCEPTION: 'No best-before date recorded'
+};
+
 /** Shelf-life rail text (DESIGN.md §4, ShelfLifeRail). */
 export const RAIL_STRINGS = {
   daysLeft: (days: number) => (days === 1 ? '1 day left' : `${days} days left`),

@@ -143,12 +143,6 @@
   overflow-wrap: anywhere;
 }
 
-.keyValueMono {
-  font-family: var(--font-mono);
-  font-size: var(--text-base);
-  color: var(--text-primary);
-}
-
 .subSection {
   display: flex;
   flex-direction: column;

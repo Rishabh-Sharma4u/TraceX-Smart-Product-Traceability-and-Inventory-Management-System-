@@ -60,6 +60,7 @@ export function RequireRole({ allowedRoles, endpoint, children }: RequireRolePro
     return (
       <div className={styles.forbiddenPage}>
         <ForbiddenState
+          headingLevel={1}
           title={page ? STRINGS.states.forbiddenTitleFor(page.label) : STRINGS.states.forbiddenTitle}
           description={myRole ? STRINGS.states.forbiddenBodyFor(myRole) : STRINGS.states.forbiddenBody}
           requiredRoles={roleLabels}

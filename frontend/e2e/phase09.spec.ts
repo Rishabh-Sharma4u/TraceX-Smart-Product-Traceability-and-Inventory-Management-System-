@@ -138,10 +138,11 @@ test.describe('Phase 9 Team, Settings and Sign-in History E2E Suite', () => {
     await otherContext.close();
   });
 
-  test('P9-E2E-04: the Settings page lists this browser sign-in and passes axe', async ({ page }) => {
+  test('P9-E2E-04: the Profile page lists this browser sign-in and passes axe', async ({ page }) => {
     await uiSignIn(page, 'factory_mgr');
-    await page.goto('/settings');
-    const card = page.getByTestId('settings-login-history-card');
+    // UI fix wave 6: recent sign-ins moved from Settings to Profile
+    await page.goto('/profile');
+    const card = page.getByTestId('profile-login-history');
     await expect(card.getByTestId('login-history-time').first()).toBeVisible();
     await expect(card.getByText('Chrome').first()).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);

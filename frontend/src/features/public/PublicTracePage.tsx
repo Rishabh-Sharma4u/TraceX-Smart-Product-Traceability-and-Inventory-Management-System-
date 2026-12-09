@@ -266,12 +266,6 @@ export function PublicTracePage() {
                       {traceData.village}
                     </dd>
                   </div>
-                  <div className={publicStyles.keyFact}>
-                    <dt>{T.productCode}</dt>
-                    <dd className={publicStyles.keyValueMono} data-testid="trace-sku">
-                      {traceData.sku}
-                    </dd>
-                  </div>
                 </dl>
 
                 {traceData.qualityCheck ? (

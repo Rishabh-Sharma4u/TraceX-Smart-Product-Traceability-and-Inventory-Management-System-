@@ -301,6 +301,49 @@ class ConfigurationAndSeedTests {
     }
 
     @Test
+    @DisplayName("UI fix wave 6: the seed keeps 7 marked demo activity entries pointing at the current seeded records, keeps their time, and leaves real entries alone")
+    void testSeedAddsDemoActivityEntriesOnce() {
+        org.springframework.data.mongodb.core.query.Query demo = new org.springframework.data.mongodb.core.query.Query(
+                org.springframework.data.mongodb.core.query.Criteria.where("_id").regex("^demo-activity-"));
+        java.util.List<com.tracex.model.AuditLog> entries = mongoTemplate.find(demo, com.tracex.model.AuditLog.class);
+        assertThat(entries).hasSize(7);
+        assertThat(entries).allSatisfy(e -> {
+            assertThat(e.getSummary()).startsWith("[DEMO] ");
+            assertThat(e.getTargetId()).isNotBlank();
+            assertThat(e.getCreatedAt()).isNotNull();
+            assertThat(e.getActorId()).isNotEqualTo("seed");
+        });
+        assertThat(entries).extracting(com.tracex.model.AuditLog::getAction)
+                .containsOnly("BATCH_DISPATCHED", "INSPECTION_CREATED", "ACCESS_REQUEST_APPROVED", "ACCESS_REQUEST_REJECTED");
+        // Each entry points at a record the seed made
+        for (com.tracex.model.AuditLog e : entries) {
+            Class<?> type = switch (e.getTargetType()) {
+                case "BATCH" -> com.tracex.model.Batch.class;
+                case "INSPECTION" -> com.tracex.model.Inspection.class;
+                default -> com.tracex.model.AccessRequest.class;
+            };
+            assertThat(mongoTemplate.findById(e.getTargetId(), type)).as(e.getId()).isNotNull();
+        }
+
+        // A seeded batch recreated with a new id: the demo entry follows it and keeps its time.
+        // A real entry survives another run, and no duplicates appear.
+        com.tracex.model.AuditLog real = new com.tracex.model.AuditLog("BATCH_CREATED", "u1", "factory_mgr", "BATCH", "real-target", "Batch created: TX-REAL");
+        real = mongoTemplate.insert(real);
+        com.tracex.model.AuditLog dispatch = mongoTemplate.findById("demo-activity-01", com.tracex.model.AuditLog.class);
+        java.time.Instant firstAt = dispatch.getCreatedAt();
+        mongoTemplate.remove(new org.springframework.data.mongodb.core.query.Query(
+                org.springframework.data.mongodb.core.query.Criteria.where("_id").is(dispatch.getTargetId())), com.tracex.model.Batch.class);
+        seedRunner.run();
+        assertThat(mongoTemplate.find(demo, com.tracex.model.AuditLog.class)).hasSize(7);
+        com.tracex.model.AuditLog after = mongoTemplate.findById("demo-activity-01", com.tracex.model.AuditLog.class);
+        assertThat(after.getTargetId()).isNotEqualTo(dispatch.getTargetId());
+        assertThat(mongoTemplate.findById(after.getTargetId(), com.tracex.model.Batch.class)).isNotNull();
+        assertThat(after.getCreatedAt()).isEqualTo(firstAt);
+        assertThat(mongoTemplate.findById(real.getId(), com.tracex.model.AuditLog.class)).isNotNull();
+        mongoTemplate.remove(real);
+    }
+
+    @Test
     @DisplayName("Regression SeedRunner: running seed twice against _test database causes no duplicate-key error and preserves exactly 12 demo batches")
     void testSeedTwiceDoesNotThrowDuplicateKeyAndPreserves12DemoBatches() {
         // Run full seed first time

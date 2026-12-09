@@ -46,8 +46,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     className,
     type = 'button',
     children,
+    title,
     ...rest
   } = props;
+
+  // An icon-only button shows its name as a tooltip unless the caller gave one (UI fix wave 6)
+  const resolvedTitle = title ?? (iconOnly ? rest['aria-label'] : undefined);
 
   const busy = Boolean(loading || isLoading);
 
@@ -69,6 +73,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       className={classes}
+      title={resolvedTitle}
       {...rest}
     >
       {busy ? <Spinner size="sm" label={loadingText ?? 'Loading'} /> : leftIcon}

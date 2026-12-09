@@ -473,17 +473,8 @@ a.statCard:hover {
   background-color: var(--status-neutral-border);
 }
 
-/* Phones: the dot carries the state; the word stays for screen readers */
-@media (max-width: 639px) {
-  .liveLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-}
+/* The word ("Live", "Reconnecting", "Offline") shows at every width, so the state never rests on the
+   dot's colour alone (UI fix wave 6). */
 
 .liveStateLive .liveDot { background-color: var(--status-success-border); }
 .liveStateConnecting .liveDot,

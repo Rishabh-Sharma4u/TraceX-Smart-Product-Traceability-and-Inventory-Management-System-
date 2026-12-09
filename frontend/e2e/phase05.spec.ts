@@ -466,7 +466,9 @@ test.describe('Phase 5 E2E Verification Suite (E1–E6 / Checks 5–14)', () => 
     await expect(page).toHaveURL('/');
 
     // Keyboard-only Dialog open, focus trap, Escape, focus return
-    const dialogTrigger = page.getByTestId('sign-out-all-btn');
+    // UI fix wave 6: Sign out everywhere lives on the Profile page, next to recent sign-ins
+    await page.goto('/profile');
+    const dialogTrigger = page.getByTestId('profile-logout-all-btn');
     await dialogTrigger.focus();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog');
@@ -484,7 +486,7 @@ test.describe('Phase 5 E2E Verification Suite (E1–E6 / Checks 5–14)', () => 
     const returnedTestId = await page.evaluate(() =>
       document.activeElement?.getAttribute('data-testid')
     );
-    expect(returnedTestId).toBe('sign-out-all-btn');
+    expect(returnedTestId).toBe('profile-logout-all-btn');
 
     // Keyboard-only theme toggle
     const themeBefore = await page.evaluate(() =>

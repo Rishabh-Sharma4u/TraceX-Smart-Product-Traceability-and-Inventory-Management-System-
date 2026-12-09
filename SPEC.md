@@ -325,7 +325,7 @@ Dispatch executes a single atomic `findAndModify` on `batches` matching `{ _id: 
 ### §3.7 — Bulk Import (`docs/00-audit/import-reference.md`)
 
 **Endpoints** (all under `/api/v1/import`, authorized for `super-admin`, `admin`, `manager`, and `factory-manager`; `quality-inspector` and `dispatch-coordinator` receive HTTP `403 RBAC_INSUFFICIENT`; unauthenticated requests receive HTTP `401 AUTH_NO_TOKEN`):
-1. `GET /api/v1/import/schema`: Returns the 9 canonical import columns (`productSku`, `productName`, `sourceLotCode`, `farmerName`, `village`, `quantityProduced`, `unit`, `yieldPercent`, `packDate`), `maxChunkRows: 500`, and `dedupeRule: "Source Lot Code + Product SKU + Pack Date"`.
+1. `GET /api/v1/import/schema`: Returns the 9 canonical import columns (`productSku`, `productName`, `sourceLotCode`, `farmerName`, `village`, `quantityProduced`, `unit`, `yieldPercent`, `packDate`), `maxChunkRows: 500`, and `dedupeRule: "Source Lot Code + Product SKU + Pack Date"`. Column labels are sentence case ("Product name", "Source lot code"); CSV headers still match by key, label or alias, ignoring case and spaces.
 2. `POST /api/v1/import/map-headers`: Accepts `{ headers: string[] }`, normalises each header (`toLowerCase().replace(/[^a-z0-9]/g, '')`), matches against each column's `key`, `label`, and `aliases` in order without reusing a sheet header, and returns `{ mapping: Record<string, string>, unmappedRequired: string[] }` (`productSku` is removed from `unmappedRequired` when `productName` is mapped).
 3. `POST /api/v1/import/validate`: Dry-run validation and deduplication over a chunk of rows (`1..500` rows per request) with optional `priorKeys: string[]` carried from earlier preview chunks. Returns `{ summary: { total, insert, skip, error }, preview: [...] }` with zero database writes. Every row with `verdict == "insert"` includes `insertKey` (`SKU|LOT|YYYY-MM-DD`) so the client can pass accumulated keys as `priorKeys` on subsequent chunks; preview items never include `farmerName`.
 4. `POST /api/v1/import/commit`: Commits a chunk of rows (`1..500` rows per request) within a maximum job cap of **10,000 rows per job**. Creates or updates an `ImportJob` (`importjobs` collection) and creates valid non-duplicate batches via `BatchService` (`D-23`, Resolved).
@@ -505,7 +505,7 @@ One document written when first-run setup creates the owner account; while it ex
 All user-facing collections use `isDeleted: Boolean (default false)` + `deletedAt: Date` + `deletedBy: String` + `deleteNote: String`.
 
 ### Seed Strategy
-Seed data is created at startup by `service/SeedRunner.java` when seeding is on (the `dev`, `test` and `e2e` profiles, or `SEED_ENABLED=true`). There is no separate seed directory. Products are inserted only if missing, so edits made on the Products page survive a restart.
+Seed data is created at startup by `service/SeedRunner.java` when seeding is on (the `dev`, `test` and `e2e` profiles, or `SEED_ENABLED=true`). There is no separate seed directory. Products are inserted only if missing, so edits made on the Products page survive a restart. The seed also adds 7 demo Activity log entries (UI fix wave 6) that match records it made: the two demo dispatches, the three demo inspections, and the approved and rejected access requests. They have fixed ids (`demo-activity-01` to `demo-activity-07`), `requestId: "demo-seed"` and summaries that start with `[DEMO]`. Each run points them at the current seeded records but keeps the time they were first written; real entries are never touched.
 
 ---
 
@@ -1043,7 +1043,7 @@ Rules:
 - `management.health.mail.enabled=false` is configured in `application-dev.properties`, `application-test.properties`, and `application-e2e.properties` (and removed from base `application.properties`).
 - **Reason**: In `dev`, `test`, and `e2e`, `tracex.mail.sink.enabled=true` activates `DevMailSink` (file-based mail sink) and no SMTP server listens on `localhost:587` unless GreenMail is explicitly started by `SmtpEmailServiceTest`; leaving `MailHealthIndicator` enabled in those profiles would cause `/actuator/health` to report `DOWN` due to an unused dummy `JavaMailSender` bean. Removing it from base `application.properties` ensures `prod` (`tracex.mail.sink.enabled=false`, where real SMTP is used) does not silently inherit a global mail-health suppression unless explicitly configured.
 
-**Seeded dataset (`SeedRunner.java`)**: When `SEED_ENABLED=true`, idempotently seeds 6 users (`superadmin`, `admin`, `manager`, `factory_mgr`, `inspector`, `coordinator`), 3 access requests, 5 products (`WBJC`, `KMGC`, `RHSLT`, `ABHJAM`, `WBDRP`), **12 demo batches** (`DEMO-LOT-001` through `DEMO-LOT-012`), and 5 inspections.
+**Seeded dataset (`SeedRunner.java`)**: When `SEED_ENABLED=true`, idempotently seeds 6 users (`superadmin`, `admin`, `manager`, `factory_mgr`, `inspector`, `coordinator`), 3 access requests, 5 products (`WBJC`, `KMGC`, `RHSLT`, `ABHJAM`, `WBDRP`), **12 demo batches** (`DEMO-LOT-001` through `DEMO-LOT-012`), 5 inspections and 7 demo Activity log entries.
 
 ### §8.4 — Database Naming
 

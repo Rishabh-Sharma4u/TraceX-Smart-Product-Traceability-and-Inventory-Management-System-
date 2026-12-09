@@ -105,7 +105,7 @@ describe('ImportPage (Phase 8 Part C & D)', () => {
         },
         {
           key: 'sourceLotCode',
-          label: 'Source Lot Code',
+          label: 'Source lot code',
           required: true,
           type: 'string',
           example: 'LOT-001',
@@ -113,7 +113,7 @@ describe('ImportPage (Phase 8 Part C & D)', () => {
         },
         {
           key: 'farmerName',
-          label: 'Farmer Name',
+          label: 'Farmer name',
           required: true,
           type: 'string',
           example: 'Ramesh',
@@ -129,7 +129,7 @@ describe('ImportPage (Phase 8 Part C & D)', () => {
         },
         {
           key: 'quantityProduced',
-          label: 'Quantity Produced',
+          label: 'Quantity produced',
           required: true,
           type: 'number',
           example: '120',
@@ -154,7 +154,7 @@ describe('ImportPage (Phase 8 Part C & D)', () => {
         },
         {
           key: 'packDate',
-          label: 'Pack Date',
+          label: 'Pack date',
           required: true,
           type: 'date',
           example: '2026-04-01',
@@ -327,7 +327,7 @@ describe('ImportPage (Phase 8 Part C & D)', () => {
     // Redesign R5: error rows come first, and errors name the column, not the field id
     const previewRows = screen.getByTestId('import-preview-table').querySelectorAll('tbody tr');
     expect(previewRows[0]).toHaveTextContent('LOT-102');
-    expect(previewRows[0]).toHaveTextContent('Quantity Produced: Quantity must be at least 1');
+    expect(previewRows[0]).toHaveTextContent('Quantity produced: Quantity must be at least 1');
 
     // D-9: SecretFarmerPII is never rendered in preview
     expect(screen.getByTestId('import-preview-table').textContent).not.toContain(

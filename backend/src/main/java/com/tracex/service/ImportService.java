@@ -105,23 +105,23 @@ public class ImportService {
                     true,
                     "string",
                     "WBJC",
-                    "Matches Product.sku (preferred) or falls back to Product Name",
+                    "The product's SKU from the catalogue. If it is blank, the product name is used.",
                     null,
                     List.of("sku", "productsku", "productcode", "itemsku", "itemcode", "batchsku", "skucode")
             ),
             new ColumnSpec(
                     "productName",
-                    "Product Name",
+                    "Product name",
                     false,
                     "string",
                     "Wild Berry Juice Concentrate",
-                    "Used only if Product SKU is omitted; must match an active catalogue product",
+                    "Used only when Product SKU is blank. Must match a product in the catalogue.",
                     null,
                     List.of("product", "productname", "itemname", "item")
             ),
             new ColumnSpec(
                     "sourceLotCode",
-                    "Source Lot Code",
+                    "Source lot code",
                     true,
                     "string",
                     "LOT-UK-2026-104",
@@ -131,7 +131,7 @@ public class ImportService {
             ),
             new ColumnSpec(
                     "farmerName",
-                    "Farmer Name",
+                    "Farmer name",
                     true,
                     "string",
                     "Kundan Bisht",
@@ -151,11 +151,11 @@ public class ImportService {
             ),
             new ColumnSpec(
                     "quantityProduced",
-                    "Quantity Produced",
+                    "Quantity produced",
                     true,
                     "number",
                     "120",
-                    "Whole or decimal quantity >= 1",
+                    "1 or more. Decimals are allowed.",
                     null,
                     List.of("quantity", "qty", "quantityproduced", "output", "produced")
             ),
@@ -181,7 +181,7 @@ public class ImportService {
             ),
             new ColumnSpec(
                     "packDate",
-                    "Pack Date",
+                    "Pack date",
                     true,
                     "date",
                     "2026-10-01",

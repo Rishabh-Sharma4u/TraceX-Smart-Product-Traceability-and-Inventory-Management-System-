@@ -329,6 +329,7 @@ export function DashboardPage() {
         title={S.title}
         subtitle={summary?.businessDate ? S.asOf(formatBusinessDate(summary.businessDate)) : S.asOfPending}
         backdropKey="dashboard"
+        bannerSize="full"
         priority
         actions={
           <>

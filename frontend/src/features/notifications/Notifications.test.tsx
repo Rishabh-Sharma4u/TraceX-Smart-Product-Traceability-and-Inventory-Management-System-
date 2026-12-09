@@ -10,6 +10,16 @@ import { ThemeProvider } from '../../hooks/useTheme';
 import { applyLiveEvent } from '../../hooks/useLiveUpdates';
 import { openEventStream, parseSseChunk } from '../../lib/eventStream';
 import * as Endpoints from '../../api/endpoints';
+import * as AuthCtx from '../../auth/AuthContext';
+import type { UserSummaryDto } from '../../api/types';
+import { openItemsOf } from './OpenItems';
+
+const ADMIN: UserSummaryDto = { id: 'u-a', username: 'admin', name: 'Admin', role: 'admin', superAdmin: false, active: true };
+const DISPATCHER: UserSummaryDto = { id: 'u-d', username: 'disp', name: 'Dispatch', role: 'dispatch-coordinator', superAdmin: false, active: true };
+
+function mockUser(user: UserSummaryDto) {
+  vi.spyOn(AuthCtx, 'useAuth').mockReturnValue({ user } as unknown as ReturnType<typeof AuthCtx.useAuth>);
+}
 
 function makeWrapper(queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return function Wrapper({ children }: { children: ReactNode }) {
@@ -99,6 +109,8 @@ describe('Notifications and live updates (Phase 10)', () => {
   });
 
   it('NotificationsPage marks one notification and then all as read', async () => {
+    mockUser(ADMIN);
+    vi.spyOn(Endpoints, 'fetchDashboardSummary').mockResolvedValue({});
     vi.spyOn(Endpoints, 'fetchNotifications').mockResolvedValue(LIST);
     const readOne = vi.spyOn(Endpoints, 'markNotificationRead').mockResolvedValue({ ...LIST.items[0]!, read: true });
     const readAll = vi.spyOn(Endpoints, 'markAllNotificationsRead').mockResolvedValue({ marked: 1 });
@@ -114,6 +126,47 @@ describe('Notifications and live updates (Phase 10)', () => {
 
     fireEvent.click(screen.getByTestId('notifications-read-all-btn'));
     await waitFor(() => expect(readAll).toHaveBeenCalledTimes(1));
+  });
+
+  it('NotificationsPage lists open items above the feed and is not "all caught up" while any are open', async () => {
+    mockUser(ADMIN);
+    vi.spyOn(Endpoints, 'fetchDashboardSummary').mockResolvedValue({
+      pendingAccessRequests: 2,
+      expired: 1,
+      blockedFromQueue: [
+        { id: 'b-7', batchCode: 'TX-2026-12-007' },
+        { id: 'b-8', batchCode: 'TX-2026-12-008', recallHold: { recallId: 'r1', recallCode: 'RC-2026-12-001' } }
+      ]
+    });
+    vi.spyOn(Endpoints, 'fetchNotifications').mockResolvedValue({ unreadCount: 0, items: [] });
+    render(<NotificationsPage />, { wrapper: makeWrapper() });
+
+    const open = await screen.findByTestId('notifications-open-items');
+    expect(open).toHaveTextContent('Needs action');
+    expect(screen.getByTestId('open-item-requests')).toHaveTextContent('2 access requests are waiting for review');
+    expect(screen.getByTestId('open-item-expired')).toHaveTextContent('1 batch has expired');
+    expect(screen.getByTestId('open-item-held')).toHaveTextContent('1 batch is on quality hold');
+    expect(screen.getByTestId('open-item-recalled')).toHaveTextContent('1 batch is held by a recall');
+    // One held batch links straight to it
+    expect(screen.getByTestId('open-item-held').querySelector('a')).toHaveAttribute('href', '/batches/b-7');
+    expect(await screen.findByTestId('notifications-no-recent')).toHaveTextContent('No updates in the last 7 days.');
+    expect(screen.queryByText('You are all caught up')).not.toBeInTheDocument();
+  });
+
+  it('openItemsOf only links to pages the role can open and skips counts of zero', () => {
+    const summary = {
+      pendingAccessRequests: null,
+      expired: 0,
+      blockedFromQueue: [
+        { id: 'b-1', batchCode: 'TX-1' },
+        { id: 'b-2', batchCode: 'TX-2' }
+      ]
+    };
+    const items = openItemsOf(summary, DISPATCHER);
+    expect(items.map((i) => i.id)).toEqual(['held']);
+    expect(items[0]?.title).toBe('2 batches are on quality hold');
+    expect(items[0]?.link).toBe('/fefo');
+    expect(openItemsOf(undefined, DISPATCHER)).toEqual([]);
   });
 
   it('NotificationBell shows the unread count and links to the notifications page', async () => {
