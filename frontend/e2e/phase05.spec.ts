@@ -174,7 +174,7 @@ test.describe('Phase 5 E2E Verification Suite (E1–E6 / Checks 5–14)', () => 
     await page.goto('/request-access');
     await page.getByLabel(/Full Name/i).fill(applicantName);
     await page.getByLabel(/Email Address/i).fill(applicantEmail);
-    await page.getByLabel(/^Role/i).selectOption('dispatch-coordinator');
+    await page.getByTestId('role-option-dispatch-coordinator').click();
     await page.getByRole('button', { name: /Submit Request/i }).click();
     await expect(page.getByTestId('request-access-success')).toBeVisible();
 
@@ -240,7 +240,7 @@ test.describe('Phase 5 E2E Verification Suite (E1–E6 / Checks 5–14)', () => 
     await page.goto('/request-access');
     await page.getByLabel(/Full Name/i).fill(resetApplicantName);
     await page.getByLabel(/Email Address/i).fill(resetApplicantEmail);
-    await page.getByLabel(/^Role/i).selectOption('quality-inspector');
+    await page.getByTestId('role-option-quality-inspector').click();
     await page.getByRole('button', { name: /Submit Request/i }).click();
     await expect(page.getByTestId('request-access-success')).toBeVisible();
 
