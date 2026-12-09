@@ -22,7 +22,7 @@ test.describe('Redesign R4.1 public home page', () => {
     await page.goto('/');
     await expect(page).toHaveURL('/');
     await expect(page.getByTestId('home-page')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Batch traceability for TraceX Technologies');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Know every batch from farm lot to shelf');
 
     for (const width of [1280, 375]) {
       await page.setViewportSize({ width, height: 800 });

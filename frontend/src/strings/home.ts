@@ -12,7 +12,7 @@ export const HOME_STRINGS = {
   signIn: 'Sign in',
   requestAccess: 'Request access',
   hero: {
-    heading: 'Batch traceability for TraceX Technologies',
+    heading: 'Know every batch from farm lot to shelf',
     lead: 'Record every production batch, ship the batch that expires first, and let shoppers scan the pack to see where it came from.',
     place: 'Wild berries, Himalayan salts and fruit preserves from Uttarakhand, India.'
   },

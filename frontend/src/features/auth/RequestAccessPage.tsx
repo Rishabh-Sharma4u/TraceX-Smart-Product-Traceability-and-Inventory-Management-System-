@@ -20,10 +20,10 @@ const CANONICAL_ROLES: readonly [UserRole, ...UserRole[]] = [
 ];
 
 const requestAccessSchema = z.object({
-  name: z.string().trim().min(2, 'Full name must be at least 2 characters.'),
-  email: z.string().trim().email('Enter a valid work email address.'),
+  name: z.string().trim().min(2, STRINGS.auth.nameTooShort),
+  email: z.string().trim().email(STRINGS.auth.emailInvalid),
   role: z.enum(CANONICAL_ROLES, {
-    errorMap: () => ({ message: 'Select one of the five TraceX roles.' })
+    errorMap: () => ({ message: STRINGS.auth.roleRequired })
   })
 });
 
@@ -49,10 +49,10 @@ export function RequestAccessPage() {
     formState: { errors, isSubmitting }
   } = useForm<RequestAccessFormValues>({
     resolver: zodResolver(requestAccessSchema),
+    // No role is picked for the person: they choose the one that matches their work (UI fix wave 3).
     defaultValues: {
       name: '',
-      email: '',
-      role: 'quality-inspector'
+      email: ''
     }
   });
 
@@ -75,7 +75,7 @@ export function RequestAccessPage() {
         }
         setServerError(err.message);
       } else {
-        setServerError('Unable to submit access request. Please try again.');
+        setServerError(STRINGS.auth.requestAccessFailed);
       }
     }
   };

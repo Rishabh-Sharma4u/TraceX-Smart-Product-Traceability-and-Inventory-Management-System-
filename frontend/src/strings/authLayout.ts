@@ -12,6 +12,7 @@ export const AUTH_LAYOUT_STRINGS = {
     { id: 'qr', text: 'Shoppers scan the pack to see where it came from' }
   ],
   statusPreviewLabel: 'Freshness labels used across TraceX',
+  entryLinksLabel: 'Sign in or request access',
   signIn: 'Sign in',
   requestAccess: 'Request access',
   newHere: 'New to TraceX? Ask for an account and an administrator will review it.'

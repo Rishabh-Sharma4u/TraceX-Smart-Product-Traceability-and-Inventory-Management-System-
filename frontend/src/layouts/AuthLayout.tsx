@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ClipboardCheck, LogIn, QrCode, Truck, UserPlus } from 'lucide-react';
 import styles from './AuthLayout.module.css';
 import { OfflineBanner, PageBackdrop, SkipLink, StatusBadge, ThemeToggle } from '../components/ui';
@@ -24,8 +24,14 @@ const FEATURE_ICONS = {
   qr: <QrCode size={18} aria-hidden="true" />
 } as const;
 
+/**
+ * Pages whose form card already offers both ways in (Sign in and Request access), so the preview
+ * does not repeat them as buttons (UI fix wave 3, audit: two Sign in buttons on one screen).
+ */
+const PAGES_WITH_OWN_ENTRY_LINKS = new Set(['/login', '/request-access']);
+
 /** The product preview on the photo: what TraceX does, real status names, and the two ways in. */
-function ProductPreview() {
+function ProductPreview({ showEntryLinks }: { showEntryLinks: boolean }) {
   return (
     <section className={styles.preview} aria-label={A.previewLabel} data-testid="auth-preview">
       <Link to="/" className={styles.wordmark}>
@@ -47,23 +53,23 @@ function ProductPreview() {
         <StatusBadge status="ON_HOLD" />
         <StatusBadge status="DISPATCHED" />
       </div>
-      <nav className={styles.previewActions} aria-label={A.previewLabel}>
-        <NavLink
-          to="/login"
-          className={({ isActive }) => `${styles.previewButton} ${styles.previewPrimary} ${isActive ? styles.previewCurrent : ''}`}
-          data-testid="auth-preview-sign-in"
-        >
-          <LogIn size={16} aria-hidden="true" /> {A.signIn}
-        </NavLink>
-        <NavLink
-          to="/request-access"
-          className={({ isActive }) => `${styles.previewButton} ${styles.previewSecondary} ${isActive ? styles.previewCurrent : ''}`}
-          data-testid="auth-preview-request-access"
-        >
-          <UserPlus size={16} aria-hidden="true" /> {A.requestAccess}
-        </NavLink>
-      </nav>
-      <p className={styles.previewNote}>{A.newHere}</p>
+      {showEntryLinks ? (
+        <>
+          <nav className={styles.previewActions} aria-label={A.entryLinksLabel}>
+            <Link to="/login" className={`${styles.previewButton} ${styles.previewPrimary}`} data-testid="auth-preview-sign-in">
+              <LogIn size={16} aria-hidden="true" /> {A.signIn}
+            </Link>
+            <Link
+              to="/request-access"
+              className={`${styles.previewButton} ${styles.previewSecondary}`}
+              data-testid="auth-preview-request-access"
+            >
+              <UserPlus size={16} aria-hidden="true" /> {A.requestAccess}
+            </Link>
+          </nav>
+          <p className={styles.previewNote}>{A.newHere}</p>
+        </>
+      ) : null}
     </section>
   );
 }
@@ -124,7 +130,13 @@ export function AuthLayout({
     <div className={styles.authRoot}>
       <SkipLink targetId="main-content" />
       <OfflineBanner />
-      <PageBackdrop backdropKey={resolvedKey} variant="side" priority mediaContent={<ProductPreview />}>
+      <PageBackdrop
+        backdropKey={resolvedKey}
+        variant="side"
+        priority
+        className={styles.authSplit}
+        mediaContent={<ProductPreview showEntryLinks={!PAGES_WITH_OWN_ENTRY_LINKS.has(location.pathname)} />}
+      >
         <header className={styles.authHeader}>
           <Link to="/" className={styles.brandLink}>
             {STRINGS.app.name}

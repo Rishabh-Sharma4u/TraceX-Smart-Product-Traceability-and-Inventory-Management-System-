@@ -243,14 +243,18 @@ export function ThemeToggle({ compact = false }: ThemeToggleProps) {
 
   return (
     <div className={styles.themeControls}>
+      {/* Compact (public pages): an icon button with a tooltip, so it does not compete with Sign in (UI fix wave 3). */}
       <Button
-        variant="secondary"
+        variant={compact ? 'ghost' : 'secondary'}
         size="sm"
+        iconOnly={compact}
         onClick={toggleMode}
         aria-label={isDark ? STRINGS.theme.light : STRINGS.theme.dark}
-        leftIcon={isDark ? <Sun size={15} /> : <Moon size={15} />}
+        title={compact ? (isDark ? STRINGS.theme.light : STRINGS.theme.dark) : undefined}
+        leftIcon={isDark ? <Sun size={compact ? 18 : 15} aria-hidden="true" /> : <Moon size={compact ? 18 : 15} aria-hidden="true" />}
+        data-testid="theme-toggle"
       >
-        {isDark ? STRINGS.theme.light : STRINGS.theme.dark}
+        {compact ? null : isDark ? STRINGS.theme.light : STRINGS.theme.dark}
       </Button>
       {!compact ? (
         <>
@@ -275,7 +279,7 @@ export function ThemeToggle({ compact = false }: ThemeToggleProps) {
               value={prefs.accent}
               onChange={(e) => setAccent(e.target.value as ThemeAccent)}
             >
-              <option value="auto">Auto (Palette Default)</option>
+              <option value="auto">{STRINGS.theme.accents.auto}</option>
               <option value="cobalt">{STRINGS.theme.accents.cobalt}</option>
               <option value="emerald">{STRINGS.theme.accents.emerald}</option>
               <option value="amber">{STRINGS.theme.accents.amber}</option>

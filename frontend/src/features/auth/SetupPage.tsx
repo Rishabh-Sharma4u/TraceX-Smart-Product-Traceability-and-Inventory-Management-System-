@@ -83,7 +83,8 @@ export function SetupPage() {
     <AuthLayout
       title={closed ? (status?.setupRequired ? S.offTitle : S.doneTitle) : S.title}
       subtitle={closed ? (status?.setupRequired ? S.offBody : S.doneBody) : S.subtitle}
-      footerLinks={<Link to="/login">{STRINGS.auth.backToLogin}</Link>}
+      // When setup is closed the page already has a "Go to sign in" button, so the footer link would repeat it.
+      footerLinks={closed ? undefined : <Link to="/login">{STRINGS.auth.backToLogin}</Link>}
     >
       {statusQuery.isPending ? (
         <Skeleton label={S.loading} />

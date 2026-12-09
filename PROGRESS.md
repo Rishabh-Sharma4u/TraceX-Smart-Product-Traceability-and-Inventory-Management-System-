@@ -517,6 +517,16 @@ The strict UI and UX audit of 8 December 2026 scored TraceX 6 out of 10 and list
 - The old `/trace/:code` page talks to shoppers in plain words and links to the home page instead of staff sign-in.
 - Checks: frontend `194` unit tests in `34` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes. No backend change.
 
+#### Wave 3: sign-in and access pages (2026-12-09)
+
+- Sign in and Request access are no longer repeated as buttons on the photo panel of those two pages, so each page has one Sign in button. On phones and tablets the TraceX header comes first, then a thin photo strip, then the form.
+- Request access starts with no role picked; the person chooses one ("Choose the role that matches your work.").
+- The verification code page has a visible "Did not get the code? Resend code" line under the form, with a 60-second wait after each send.
+- The activation page hides the invitation code field when the email link carries it, and an expired, used or broken invitation gets its own plain message.
+- The setup page no longer shows two sign-in links once setup is closed.
+- Home page headline: "Know every batch from farm lot to shelf". On public pages the light and dark switch is an icon button with a tooltip.
+- Checks: frontend `200` unit tests in `35` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes. No backend change.
+
 ---
 
 ## UI/UX Redesign

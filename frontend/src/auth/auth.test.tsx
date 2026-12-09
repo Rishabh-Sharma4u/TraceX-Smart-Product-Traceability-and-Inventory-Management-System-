@@ -241,6 +241,7 @@ describe('API Client, Token Store, Route Guards, and Auth Screens (Part D)', () 
     fireEvent.change(screen.getByLabelText(/Email Address/i), {
       target: { value: 'asha@tracex.local' }
     });
+    fireEvent.click(screen.getByRole('radio', { name: /Quality Inspector/i }));
     fireEvent.click(screen.getByRole('button', { name: /Submit Request/i }));
 
     await waitFor(() => {
@@ -268,7 +269,7 @@ describe('API Client, Token Store, Route Guards, and Auth Screens (Part D)', () 
     fireEvent.click(screen.getByRole('button', { name: /Verify and Sign In/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Enter the 6-digit verification code/i)).toBeInTheDocument();
+      expect(screen.getByText(/Enter the 6-digit code from the email/i)).toBeInTheDocument();
     });
   });
 
@@ -286,7 +287,7 @@ describe('API Client, Token Store, Route Guards, and Auth Screens (Part D)', () 
     fireEvent.click(screen.getByRole('button', { name: /Verify Reset Code/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Enter the 6-digit verification code/i)).toBeInTheDocument();
+      expect(screen.getByText(/Enter the 6-digit code from the email/i)).toBeInTheDocument();
     });
   });
 });

@@ -46,7 +46,7 @@ describe('Public home page (redesign R4.1)', () => {
   it('shows signed-out visitors the home page at / with ways to sign in and request access', async () => {
     const { container } = renderAt('/');
     expect(await screen.findByTestId('home-page')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Batch traceability for TraceX Technologies' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Know every batch from farm lot to shelf' })).toBeInTheDocument();
     expect(screen.getByTestId('home-hero-sign-in')).toHaveAttribute('href', '/login');
     expect(screen.getByTestId('home-hero-request-access')).toHaveAttribute('href', '/request-access');
     expect(screen.getByRole('heading', { level: 2, name: 'How it works' })).toBeInTheDocument();

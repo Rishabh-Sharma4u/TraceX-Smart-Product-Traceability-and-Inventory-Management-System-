@@ -9,20 +9,20 @@ import { apiRequest, ApiError } from '../../api/client';
 import { STRINGS } from '../../strings/en';
 
 const verifyResetOtpSchema = z.object({
-  email: z.string().trim().email('Enter a valid email address.'),
-  otp: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit verification code.')
+  email: z.string().trim().email(STRINGS.auth.emailInvalid),
+  otp: z.string().trim().regex(/^\d{6}$/, STRINGS.auth.otpInvalid)
 });
 
 type VerifyResetOtpValues = z.infer<typeof verifyResetOtpSchema>;
 
 const completeResetSchema = z
   .object({
-    newPassword: z.string().min(8, 'Password must be at least 8 characters long.'),
-    confirmPassword: z.string().min(8, 'Please confirm your password.')
+    newPassword: z.string().min(8, STRINGS.auth.passwordTooShort),
+    confirmPassword: z.string().min(1, STRINGS.auth.confirmPasswordRequired)
   })
   .refine((vals) => vals.newPassword === vals.confirmPassword, {
     path: ['confirmPassword'],
-    message: 'Passwords do not match.'
+    message: STRINGS.auth.passwordsDiffer
   });
 
 type CompleteResetValues = z.infer<typeof completeResetSchema>;

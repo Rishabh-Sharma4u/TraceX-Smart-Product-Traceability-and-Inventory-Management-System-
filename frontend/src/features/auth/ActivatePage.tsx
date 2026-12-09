@@ -8,23 +8,38 @@ import { Button, Field, PasswordInput, TextInput } from '../../components/ui';
 import { apiRequest, ApiError } from '../../api/client';
 import { STRINGS } from '../../strings/en';
 
+const A = STRINGS.auth;
+
 const activateSchema = z
   .object({
-    token: z.string().trim().min(1, 'Invitation token is required.'),
-    password: z.string().min(8, 'Password must be at least 8 characters long.'),
-    confirmPassword: z.string().min(8, 'Please confirm your password.')
+    token: z.string().trim().min(1, A.inviteTokenRequired),
+    password: z.string().min(8, A.passwordTooShort),
+    confirmPassword: z.string().min(1, A.confirmPasswordRequired)
   })
   .refine((vals) => vals.password === vals.confirmPassword, {
     path: ['confirmPassword'],
-    message: 'Passwords do not match.'
+    message: A.passwordsDiffer
   });
 
 type ActivateFormValues = z.infer<typeof activateSchema>;
 
+/**
+ * Plain words for a refused invitation (UI fix wave 3). The server sends AUTH_INVALID_TOKEN with a
+ * short reason; "already been used" and "has expired" get their own advice, anything else the general one.
+ */
+export function inviteProblemMessage(serverMessage: string): string {
+  const m = serverMessage.toLowerCase();
+  if (m.includes('already been used')) return A.inviteUsed;
+  if (m.includes('has expired')) return A.inviteExpired;
+  return A.inviteInvalid;
+}
+
 export function ActivatePage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const initialToken = searchParams.get('token') ?? '';
+  const initialToken = searchParams.get('token')?.trim() ?? '';
+  // The invitation email links here with ?token=. Then the code field is not shown (UI fix wave 3).
+  const tokenFromLink = initialToken !== '';
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
@@ -64,6 +79,10 @@ export function ActivatePage() {
       });
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.code === 'AUTH_INVALID_TOKEN') {
+          setServerError(inviteProblemMessage(err.message));
+          return;
+        }
         for (const fe of err.fieldErrors) {
           if (fe.field === 'token' || fe.field === 'password') {
             setError(fe.field, { message: fe.message });
@@ -71,55 +90,51 @@ export function ActivatePage() {
         }
         setServerError(err.message);
       } else {
-        setServerError('Unable to activate account. Please try again.');
+        setServerError(A.activateFailed);
       }
     }
   };
 
   return (
     <AuthLayout
-      title={STRINGS.auth.activateTitle}
-      subtitle={STRINGS.auth.activateSubtitle}
-      footerLinks={<Link to="/login">{STRINGS.auth.backToLogin}</Link>}
+      title={A.activateTitle}
+      subtitle={A.activateSubtitle}
+      footerLinks={<Link to="/login">{A.backToLogin}</Link>}
     >
       {serverError ? (
-        <div role="alert" className={`${authStyles.authBanner} ${authStyles.authBannerDanger}`}>
+        <div role="alert" className={`${authStyles.authBanner} ${authStyles.authBannerDanger}`} data-testid="activate-error">
           {serverError}
         </div>
       ) : null}
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        <Field label={STRINGS.auth.inviteTokenLabel} required error={errors.token?.message}>
-          <TextInput placeholder="Paste invitation token" {...register('token')} />
+        {tokenFromLink ? (
+          <>
+            <input type="hidden" {...register('token')} />
+            <p className={authStyles.authSubtitle} data-testid="invite-from-link">
+              {A.inviteFromLink}
+            </p>
+          </>
+        ) : (
+          <Field label={A.inviteTokenLabel} required error={errors.token?.message}>
+            <TextInput placeholder={A.inviteTokenPlaceholder} autoComplete="off" {...register('token')} />
+          </Field>
+        )}
+
+        <Field label={A.newPasswordLabel} required helpText={A.passwordHint} error={errors.password?.message}>
+          <PasswordInput autoComplete="new-password" placeholder={A.newPasswordPlaceholder} {...register('password')} />
         </Field>
 
-        <Field
-          label={STRINGS.auth.newPasswordLabel}
-          required
-          helpText="Minimum 8 characters."
-          error={errors.password?.message}
-        >
+        <Field label={A.confirmPasswordLabel} required error={errors.confirmPassword?.message}>
           <PasswordInput
             autoComplete="new-password"
-            placeholder="At least 8 characters"
-            {...register('password')}
-          />
-        </Field>
-
-        <Field
-          label={STRINGS.auth.confirmPasswordLabel}
-          required
-          error={errors.confirmPassword?.message}
-        >
-          <PasswordInput
-            autoComplete="new-password"
-            placeholder="Re-enter your password"
+            placeholder={A.confirmPasswordPlaceholder}
             {...register('confirmPassword')}
           />
         </Field>
 
         <Button type="submit" variant="primary" fullWidth isLoading={isSubmitting}>
-          {STRINGS.auth.activateBtn}
+          {A.activateBtn}
         </Button>
       </form>
     </AuthLayout>

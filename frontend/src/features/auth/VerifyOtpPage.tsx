@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -11,9 +11,12 @@ import { useAuth } from '../../auth/AuthContext';
 import { STRINGS } from '../../strings/en';
 
 const verifyOtpSchema = z.object({
-  email: z.string().trim().email('Enter a valid email address.'),
-  otp: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit verification code.')
+  email: z.string().trim().email(STRINGS.auth.emailInvalid),
+  otp: z.string().trim().regex(/^\d{6}$/, STRINGS.auth.otpInvalid)
 });
+
+/** Seconds before the code can be sent again, so a second email is not sent by a double tap (UI fix wave 3). */
+export const RESEND_COOLDOWN_SECONDS = 60;
 
 type VerifyOtpFormValues = z.infer<typeof verifyOtpSchema>;
 
@@ -28,6 +31,13 @@ export function VerifyOtpPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [isResending, setIsResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const timer = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
 
   const {
     register,
@@ -68,7 +78,7 @@ export function VerifyOtpPage() {
         }
         setServerError(err.message);
       } else {
-        setServerError('Unable to verify code. Please try again.');
+        setServerError(STRINGS.auth.verifyOtpFailed);
       }
     }
   };
@@ -76,7 +86,7 @@ export function VerifyOtpPage() {
   const handleResend = async () => {
     const email = getValues('email').trim();
     if (!email) {
-      setError('email', { message: 'Enter your email address to resend the code.' });
+      setError('email', { message: STRINGS.auth.resendOtpEmailFirst });
       return;
     }
     setServerError(null);
@@ -90,11 +100,12 @@ export function VerifyOtpPage() {
         skipUnauthorizedRedirect: true
       });
       setResendMessage(res.data.message ?? STRINGS.auth.resendOtpSuccess);
+      setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
       if (err instanceof ApiError) {
         setServerError(err.message);
       } else {
-        setServerError('Unable to resend verification code.');
+        setServerError(STRINGS.auth.resendOtpFailed);
       }
     } finally {
       setIsResending(false);
@@ -105,20 +116,7 @@ export function VerifyOtpPage() {
     <AuthLayout
       title={STRINGS.auth.verifyOtpTitle}
       subtitle={STRINGS.auth.verifyOtpSubtitle}
-      footerLinks={
-        <>
-          <Link to="/login">{STRINGS.auth.backToLogin}</Link>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleResend}
-            isLoading={isResending}
-          >
-            {STRINGS.auth.resendOtpBtn}
-          </Button>
-        </>
-      }
+      footerLinks={<Link to="/login">{STRINGS.auth.backToLogin}</Link>}
     >
       {stateObj.username ? (
         <div role="status" className={`${authStyles.authBanner} ${authStyles.authBannerSuccess}`} data-testid="assigned-username-banner">
@@ -151,6 +149,7 @@ export function VerifyOtpPage() {
         <Field label={STRINGS.auth.otpLabel} required error={errors.otp?.message}>
           <TextInput
             inputMode="numeric"
+            autoComplete="one-time-code"
             maxLength={6}
             placeholder={STRINGS.auth.otpPlaceholder}
             {...register('otp')}
@@ -161,6 +160,21 @@ export function VerifyOtpPage() {
           {STRINGS.auth.verifyOtpBtn}
         </Button>
       </form>
+
+      <p className={authStyles.resendRow} data-testid="resend-otp-row">
+        <span>{STRINGS.auth.resendOtpPrompt}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={handleResend}
+          isLoading={isResending}
+          disabled={isResending || cooldown > 0}
+          data-testid="resend-otp-btn"
+        >
+          {cooldown > 0 ? STRINGS.auth.resendOtpWait(cooldown) : STRINGS.auth.resendOtpBtn}
+        </Button>
+      </p>
     </AuthLayout>
   );
 }
