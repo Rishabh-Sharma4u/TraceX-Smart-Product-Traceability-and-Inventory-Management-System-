@@ -353,6 +353,15 @@ html[data-theme="light"] {
   /* Shell frame and shelf-life rail */
   --sidebar-bg: var(--bg-elevated);
   --rail-track: var(--bg-muted);
+
+  /* Sign-in pack label: printed label paper and ink, the same in every palette */
+  --label-paper: #f6f2e8;
+  --label-field: #fffdf8;
+  --label-ink: #1c1a16;
+  --label-ink-muted: #57524a;
+  --label-field-border: #7d776c;
+  --label-ink-hover: #3a372f;
+  --label-on-ink: #f6f2e8;
 }
 
 html[data-theme="dark"] {
@@ -389,6 +398,14 @@ html[data-theme="dark"] {
 
   --sidebar-bg: var(--bg-surface);
   --rail-track: var(--bg-muted);
+
+  --label-paper: #1f1d19;
+  --label-field: #151411;
+  --label-ink: #efe9db;
+  --label-ink-muted: #b8b1a1;
+  --label-field-border: #8a8476;
+  --label-ink-hover: #d9d2c1;
+  --label-on-ink: #1f1d19;
 }
 
 /* Reduced Motion Support: sets all transition and animation durations to 0s */

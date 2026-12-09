@@ -18,6 +18,8 @@ export interface AuthLayoutProps {
   wide?: boolean;
   /** Browser tab title when the heading already names TraceX ("Sign in to TraceX" becomes "Sign in · TraceX"). */
   documentTitle?: string;
+  /** 'label': the sign-in form printed like a TraceX pack label over the full photo (login redesign). */
+  layout?: 'split' | 'label';
 }
 
 const FEATURE_ICONS = {
@@ -83,7 +85,8 @@ export function AuthLayout({
   footerLinks,
   backdropKey,
   wide = false,
-  documentTitle
+  documentTitle,
+  layout = 'split'
 }: AuthLayoutProps) {
   const location = useLocation();
   const resolvedKey = backdropKey ?? resolveBackdropKeyForPath(location.pathname);
@@ -108,6 +111,68 @@ export function AuthLayout({
       <Link to="/terms">{STRINGS.publicPages.termsTitle}</Link>
     </footer>
   );
+
+  if (layout === 'label') {
+    const L = A.label;
+    return (
+      <div className={styles.labelRoot}>
+        <SkipLink targetId="main-content" />
+        <OfflineBanner />
+        <PageBackdrop
+          backdropKey={resolvedKey}
+          variant="full"
+          bare
+          priority
+          className={styles.labelStage}
+          testId={`page-backdrop-label-${resolvedKey}`}
+        >
+          <header className={styles.labelTopbar}>
+            <Link to="/" className={styles.labelTopbarBrand}>
+              {STRINGS.app.name}
+            </Link>
+            <ThemeToggle compact />
+          </header>
+          <main id="main-content" tabIndex={-1} className={styles.labelMain}>
+            <div className={styles.labelSheet} data-testid="auth-label">
+              <section className={styles.label} aria-labelledby="auth-page-heading">
+                <div className={styles.labelHead}>
+                  <span className={styles.labelBrand}>{L.brand}</span>
+                  <span className={styles.labelKind}>{L.kind}</span>
+                </div>
+                <ol className={styles.labelRoute} aria-label={L.routeLabel}>
+                  {L.route.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <div className={styles.labelTitleBlock}>
+                  <h1 id="auth-page-heading" className={styles.labelTitle}>
+                    {title}
+                  </h1>
+                  {subtitle ? <p className={styles.labelSubtitle}>{subtitle}</p> : null}
+                </div>
+                <div className={styles.labelBody}>{children}</div>
+                {footerLinks ? <div className={styles.labelLinks}>{footerLinks}</div> : null}
+              </section>
+              <aside className={styles.labelStub} aria-label={L.stubLabel} data-testid="auth-label-stub">
+                <QrCode size={28} strokeWidth={1.5} aria-hidden="true" className={styles.labelStubIcon} />
+                <div>
+                  <p className={styles.labelStubTitle}>{L.stubTitle}</p>
+                  <p className={styles.labelStubBody}>{L.stubBody}</p>
+                </div>
+              </aside>
+            </div>
+          </main>
+          <footer className={styles.labelFooter}>
+            <span className={styles.labelCredit}>{L.photoCredit}</span>
+            <nav className={styles.labelFooterLinks} aria-label={STRINGS.publicPages.legalNavLabel}>
+              <Link to="/privacy">{STRINGS.publicPages.privacyTitle}</Link>
+              <Link to="/terms">{STRINGS.publicPages.termsTitle}</Link>
+            </nav>
+          </footer>
+        </PageBackdrop>
+      </div>
+    );
+  }
 
   if (wide) {
     return (

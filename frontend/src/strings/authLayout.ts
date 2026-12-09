@@ -15,5 +15,16 @@ export const AUTH_LAYOUT_STRINGS = {
   entryLinksLabel: 'Sign in or request access',
   signIn: 'Sign in',
   requestAccess: 'Request access',
-  newHere: 'New to TraceX? Ask for an account and an administrator will review it.'
+  newHere: 'New to TraceX? Ask for an account and an administrator will review it.',
+  /** Sign-in pack label (login redesign): the form is printed like a TraceX batch label. */
+  label: {
+    brand: 'TraceX',
+    kind: 'Staff sign-in',
+    route: ['Farm lot', 'Pack', 'Inspect', 'Dispatch'],
+    routeLabel: 'What TraceX records for each batch',
+    stubLabel: 'For shoppers',
+    stubTitle: 'Bought a TraceX pack?',
+    stubBody: 'Scan the QR code on it with your phone camera to see where it came from. You do not need an account.',
+    photoCredit: 'Terrace farms, Uttarakhand. Photo: Ketan Pandey, Unsplash.'
+  }
 } as const;

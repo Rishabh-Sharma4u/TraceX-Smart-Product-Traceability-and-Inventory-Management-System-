@@ -49,9 +49,9 @@ export const STRINGS = {
     }
   },
   auth: {
-    loginTitle: 'Sign in to TraceX',
     loginDocumentTitle: 'Sign in',
-    loginSubtitle: 'Enter your email or username and your password to open batch and dispatch records.',
+    loginLabelTitle: 'Sign in',
+    loginLabelSubtitle: 'Use your email or username and your password.',
     usernameLabel: 'Email or username',
     usernamePlaceholder: 'name@example.com or your username',
     usernameRequired: 'Enter your email or username.',
@@ -153,7 +153,8 @@ export const STRINGS = {
   },
   publicPages: {
     privacyTitle: 'Privacy policy',
-    termsTitle: 'Terms and conditions'
+    termsTitle: 'Terms and conditions',
+    legalNavLabel: 'Legal'
   }
 } as const;
 

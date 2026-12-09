@@ -55,6 +55,17 @@ describe('sign-in and access pages (UI fix wave 3)', () => {
     expect(screen.getByTestId('auth-preview-sign-in')).toHaveAttribute('href', '/login');
   });
 
+  it('prints the sign-in form as a pack label with a shopper stub and no product preview', () => {
+    renderRoute('/login');
+    const label = screen.getByTestId('auth-label');
+    expect(label).toContainElement(screen.getByRole('heading', { level: 1, name: STRINGS.auth.loginLabelTitle }));
+    const steps = screen.getByRole('list', { name: 'What TraceX records for each batch' });
+    expect(steps.querySelectorAll('li')).toHaveLength(4);
+    expect(screen.getByTestId('auth-label-stub')).toHaveTextContent('Scan the QR code on it with your phone camera');
+    expect(screen.queryByTestId('auth-preview')).toBeNull();
+    expect(screen.getByTestId('page-backdrop-label-auth')).toBeInTheDocument();
+  });
+
   it('starts the access request with no role picked and asks for one', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     renderRoute('/request-access');

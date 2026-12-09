@@ -14,6 +14,8 @@ export interface PageBackdropProps {
   testId?: string | undefined;
   /** Side variant only: content drawn over the photo (on the scrim), e.g. the sign-in product preview. */
   mediaContent?: ReactNode;
+  /** Full variant only: leave the content unstyled (no card), for pages that draw their own panel. */
+  bare?: boolean | undefined;
 }
 
 export function PageBackdrop({
@@ -23,7 +25,8 @@ export function PageBackdrop({
   children,
   className = '',
   testId,
-  mediaContent
+  mediaContent,
+  bare = false
 }: PageBackdropProps) {
   const { prefs } = useTheme();
   const [failedKey, setFailedKey] = useState<string | null>(null);
@@ -123,7 +126,7 @@ export function PageBackdrop({
         >
           {renderMedia()}
         </div>
-        <div className={styles.backdropFullPanel}>{children}</div>
+        <div className={bare ? styles.backdropFullBare : styles.backdropFullPanel}>{children}</div>
       </div>
     );
   }

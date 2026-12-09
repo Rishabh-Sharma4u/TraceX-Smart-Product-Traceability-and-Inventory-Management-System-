@@ -161,7 +161,7 @@ describe('API Client, Token Store, Route Guards, and Auth Screens (Part D)', () 
   it('redirects unauthenticated users to /login?next=... and renders ForbiddenState for insufficient role', async () => {
     renderWithAuthRouter(['/admin-check']);
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Sign in to TraceX/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /^Sign in$/i })).toBeInTheDocument();
     });
 
     // Now simulate a signed-in quality-inspector visiting /admin-check

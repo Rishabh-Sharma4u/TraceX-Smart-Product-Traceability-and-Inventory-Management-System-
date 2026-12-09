@@ -216,6 +216,16 @@ export function runContrastChecks(css) {
     checkPair(ctx, 'neutral-text on neutral-bg', sVars['--status-neutral-text'], sVars['--status-neutral-bg'], 4.5);
     // UI/UX redesign R1: on-hold status (strong fill)
     checkPair(ctx, 'hold-text on hold-bg', sVars['--status-hold-text'], sVars['--status-hold-bg'], 4.5);
+    // Sign-in pack label (paper and ink, same in every palette)
+    checkPair(ctx, 'label-ink on label-paper', sVars['--label-ink'], sVars['--label-paper'], 4.5);
+    checkPair(ctx, 'label-ink-muted on label-paper', sVars['--label-ink-muted'], sVars['--label-paper'], 4.5);
+    checkPair(ctx, 'label-ink on label-field', sVars['--label-ink'], sVars['--label-field'], 4.5);
+    checkPair(ctx, 'label-ink-muted on label-field (placeholder)', sVars['--label-ink-muted'], sVars['--label-field'], 4.5);
+    checkPair(ctx, 'label-field-border on label-field (input border)', sVars['--label-field-border'], sVars['--label-field'], 3.0);
+    checkPair(ctx, 'label-field-border on label-paper (input border)', sVars['--label-field-border'], sVars['--label-paper'], 3.0);
+    checkPair(ctx, 'label-on-ink on label-ink (button)', sVars['--label-on-ink'], sVars['--label-ink'], 4.5);
+    checkPair(ctx, 'label-on-ink on label-ink-hover (button hover)', sVars['--label-on-ink'], sVars['--label-ink-hover'], 4.5);
+    checkPair(ctx, 'danger-text on label-paper (field error)', sVars['--status-danger-text'], sVars['--label-paper'], 4.5);
   }
 
   return { results, failures };

@@ -325,6 +325,10 @@ Breakpoints: mobile < 640, tablet 640 to 1023, desktop >= 1024. All pages: PageH
 ### 6.16 Recalls
 - Open and Closed tabs with counts. Managers, administrators and quality inspectors get a red "Start recall" button in the header (UI fix wave 6): a search by batch code, lot code, product or farmer (the batch list search, 8 results), then the same two-step recall dialog as the batch page, which offers the whole source lot. Batches already held by a recall cannot be chosen. Other roles see who can start a recall in the empty state.
 
+### 6.17 Sign in (`/login`), pack label
+
+The sign-in form is printed like a TraceX pack label over the full sign-in photo, so the page comes from the product (labels, lot steps, QR packs) instead of the usual split screen. From top to bottom the label has: a header strip (TraceX in mono, "Staff sign-in") over a 3px ink rule; the four steps TraceX records for each batch (Farm lot, Pack, Inspect, Dispatch) numbered 01 to 04 in mono cells; the h1 "Sign in", one line of help, the form and the Request access and Forgot password links; then a dashed tear line with cut corners on both sides and a stub for shoppers that says to scan the QR on the pack (there is no lookup by pack code, because QR links are signed). Paper, ink, field and button colours come from the `--label-*` tokens, the same in every palette, and every pair is in `check:contrast`. The button is solid ink, not the accent colour. The label sits right of centre from 1024px and fills the width on phones. The footer carries the photo credit and the legal links. The other auth pages keep the side photo layout (§6.1) for now.
+
 ## 7. Checks to add
 
 `frontend/scripts/check-banned-patterns.mjs` extensions:

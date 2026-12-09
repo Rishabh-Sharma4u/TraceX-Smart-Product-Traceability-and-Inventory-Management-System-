@@ -77,8 +77,10 @@ test.describe('Phase 5.1 E2E Verification Suite (Checks 3–9: Per-Page Photo Ba
       { width: 1280, height: 800, expectedLeftRatio: 0.55 }
     ] as const;
 
+    // The sign-in page uses the pack label layout (full photo), checked in P51-E2E-04; the other
+    // auth pages keep the side photo layout measured here.
     const authPages = [
-      { route: '/login', slug: 'login', key: 'auth' },
+      { route: '/request-access', slug: 'request-access', key: 'auth' },
       { route: '/forgot-password', slug: 'forgot-password', key: 'auth-recovery' }
     ] as const;
 
@@ -312,18 +314,18 @@ test.describe('Phase 5.1 E2E Verification Suite (Checks 3–9: Per-Page Photo Ba
 
       await pageOn.goto('/login');
       await pageBlocked.goto('/login');
-      await expect(pageBlocked.getByTestId('page-backdrop-side-auth')).toHaveAttribute(
+      await expect(pageBlocked.getByTestId('page-backdrop-label-auth')).toHaveAttribute(
         'data-images-active',
         'false'
       );
 
       const loginOnHeights = await pageOn.evaluate(() => ({
         backdrop: Math.round(
-          document.querySelector('[data-testid="page-backdrop-side-auth"]')!.getBoundingClientRect()
+          document.querySelector('[data-testid="page-backdrop-label-auth"]')!.getBoundingClientRect()
             .height
         ),
         media: Math.round(
-          document.querySelector('[data-testid="backdrop-side-media-auth"]')!.getBoundingClientRect()
+          document.querySelector('[data-testid="backdrop-full-media-auth"]')!.getBoundingClientRect()
             .height
         ),
         main: Math.round(document.getElementById('main-content')!.getBoundingClientRect().height)
@@ -331,11 +333,11 @@ test.describe('Phase 5.1 E2E Verification Suite (Checks 3–9: Per-Page Photo Ba
 
       const loginBlockedHeights = await pageBlocked.evaluate(() => ({
         backdrop: Math.round(
-          document.querySelector('[data-testid="page-backdrop-side-auth"]')!.getBoundingClientRect()
+          document.querySelector('[data-testid="page-backdrop-label-auth"]')!.getBoundingClientRect()
             .height
         ),
         media: Math.round(
-          document.querySelector('[data-testid="backdrop-side-media-auth"]')!.getBoundingClientRect()
+          document.querySelector('[data-testid="backdrop-full-media-auth"]')!.getBoundingClientRect()
             .height
         ),
         main: Math.round(document.getElementById('main-content')!.getBoundingClientRect().height)
