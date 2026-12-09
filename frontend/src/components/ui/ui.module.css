@@ -363,20 +363,45 @@
   animation: tracexPulse 1.6s ease-in-out infinite;
 }
 
-/* Table & Pagination */
+/* Table & Pagination (UI fix wave 5): the table grows with the page; there is no fixed-height scroll box */
 .tableContainer {
   width: 100%;
-  overflow: auto;
+  overflow-x: auto;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
   --row-height: var(--row-default);
 }
 
-/* The sticky header needs the table to scroll inside its own box on desktop */
-@media (min-width: 1024px) {
+/* Wide screens: no scroll box at all, so the header row sticks under the top bar while the page scrolls.
+   Narrower screens keep a sideways scroll for wide tables; there the header scrolls with the page. */
+@media (min-width: 1280px) {
   .tableContainer {
-    max-height: min(70vh, 48rem);
+    overflow: visible;
+    --row-height: var(--row-compact);
+  }
+
+  /* Table.tsx measures the table; one that is still too wide scrolls sideways (its header then scrolls too) */
+  .tableContainer[data-fits="false"] {
+    overflow-x: auto;
+  }
+
+  .tableContainer .table th,
+  .tableContainer .table td {
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
+  }
+
+  .tableContainer .table th {
+    top: var(--topbar-height);
+  }
+
+  .tableContainer .table th:first-child {
+    border-top-left-radius: var(--radius-md);
+  }
+
+  .tableContainer .table th:last-child {
+    border-top-right-radius: var(--radius-md);
   }
 }
 
@@ -386,6 +411,14 @@
 
 .tableContainer[data-density="comfortable"] {
   --row-height: var(--row-comfortable);
+}
+
+/* Desktop rows are compact by default; "Comfortable" in the display menu still makes them taller */
+@media (min-width: 1280px) {
+  .tableContainer[data-density="default"] td {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
 }
 
 .table {
@@ -454,13 +487,17 @@
   background-color: var(--bg-elevated);
 }
 
+/* A 32 px target that fills the header cell, so the whole label is clickable */
 .sortButton {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-height: 2rem;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
   background: transparent;
   border: none;
-  padding: 0;
+  border-radius: var(--radius-sm);
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -468,11 +505,12 @@
 
 .sortButton:hover {
   color: var(--text-primary);
+  background-color: var(--bg-muted);
 }
 
-/* The unsorted arrow shows on hover or focus only; the sorted column keeps its arrow */
+/* Sortable columns always show a faint arrow, so sorting is visible without hovering; the sorted one is solid */
 .sortIdle {
-  opacity: 0;
+  opacity: 0.55;
   transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
@@ -601,6 +639,37 @@
 }
 
 /* EmptyState, ErrorState, ForbiddenState */
+/* Empty page section: heading and one line (EmptySection, UI fix wave 5) */
+.emptySection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  padding: var(--space-3) var(--space-5);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.emptySectionTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.emptySectionText {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.emptySectionAction {
+  margin-left: auto;
+}
+
 .stateCard {
   display: flex;
   flex-direction: column;
@@ -804,6 +873,15 @@
   background-color: var(--banner-control-bg);
   color: var(--banner-control-text);
   border-color: var(--banner-control-border);
+}
+
+/* Hover and an open menu keep the dark control on the photo; the plain hover colour is light and
+   would put light text on a light fill. A thicker border shows the state instead. */
+.bannerActions .buttonSecondary:hover:not(:disabled),
+.bannerActions .buttonSecondary[aria-expanded='true'] {
+  background-color: var(--banner-control-bg);
+  color: var(--banner-control-text);
+  box-shadow: inset 0 0 0 1px var(--banner-control-border);
 }
 
 .bannerActions .buttonGhost,

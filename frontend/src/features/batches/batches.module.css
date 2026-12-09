@@ -224,11 +224,6 @@
   gap: var(--space-3);
 }
 
-.dangerGhost,
-.dangerGhost:hover:not(:disabled) {
-  color: var(--status-danger-text);
-}
-
 .inlineLink {
   display: inline-flex;
   align-items: center;
@@ -353,4 +348,50 @@
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
+}
+
+/* Batches table: status badge above the shelf-life bar in one column (UI fix wave 5) */
+.statusCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 9rem;
+}
+
+/* Batch page, one inspection card: the latest verdict sits on top (UI fix wave 5) */
+.latestVerdict {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+}
+
+.latestVerdictLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+/* What the shopper page shows for the note */
+.notePreview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-left: 3px solid var(--accent-primary);
+  background-color: var(--bg-elevated);
+  border-radius: var(--radius-xs);
+}
+
+.notePreviewText {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }

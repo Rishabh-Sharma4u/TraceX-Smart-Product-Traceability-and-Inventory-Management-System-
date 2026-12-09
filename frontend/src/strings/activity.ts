@@ -70,8 +70,7 @@ export function humanizeCode(code: string): string {
 export const LOT_STRINGS = {
   heading: 'Same source lot',
   subtitle: (lot: string) => `Every active batch packed from lot ${lot}, and where each one was sent.`,
-  noLotTitle: 'No source lot recorded',
-  noLotBody: 'Add the source lot code when creating batches to link batches packed from the same harvest.',
+  noLot: 'No source lot recorded, so no other batches are linked to this one.',
   loading: 'Loading batches from this lot',
   loadFailed: 'Could not load the lot',
   batchesHeading: (n: number) => (n === 1 ? '1 batch from this lot' : `${n} batches from this lot`),

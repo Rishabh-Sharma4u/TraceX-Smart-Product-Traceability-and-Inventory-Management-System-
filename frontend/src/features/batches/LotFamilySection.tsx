@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import coreStyles from '../core/core.module.css';
 import { fetchLotFamily } from '../../api/endpoints';
 import type { BatchSummaryDto, ShipmentDto } from '../../api/types';
-import { EmptyState, ErrorState, Skeleton, StatusBadge, Table, type TableColumn } from '../../components/ui';
+import { EmptySection, ErrorState, Skeleton, StatusBadge, Table, type TableColumn } from '../../components/ui';
 import { formatBusinessDate } from '../../lib/dates';
 import { EMPTY_VALUE, formatQuantity } from '../../lib/format';
 import { LOT_STRINGS as L } from '../../strings/activity';
@@ -61,6 +61,11 @@ export function LotFamilySection({ batchId }: { batchId: string }) {
     }
   ];
 
+  // Wave 5: a batch with no source lot gets a one-line section
+  if (lotQuery.isSuccess && !lotCode) {
+    return <EmptySection title={L.heading} message={L.noLot} testId="batch-lot-section" />;
+  }
+
   return (
     <section className={coreStyles.sectionCard} data-testid="batch-lot-section">
       <div className={coreStyles.sectionHeader}>
@@ -83,8 +88,6 @@ export function LotFamilySection({ batchId }: { batchId: string }) {
           description={lotQuery.error instanceof Error ? lotQuery.error.message : L.loadFailed}
           onRetry={() => void lotQuery.refetch()}
         />
-      ) : !lotCode ? (
-        <EmptyState title={L.noLotTitle} description={L.noLotBody} />
       ) : (
         <>
           <h3 className={coreStyles.metaLabel}>{L.batchesHeading(batches.length)}</h3>

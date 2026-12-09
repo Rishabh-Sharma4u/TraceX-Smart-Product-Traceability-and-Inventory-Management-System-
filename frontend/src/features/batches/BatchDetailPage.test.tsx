@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BatchDetailPage } from './BatchDetailPage';
@@ -181,7 +181,9 @@ describe('BatchDetailPage (Phase 6 Part D)', () => {
     expect(items[items.length - 1]).toHaveTextContent(/Packed/);
     expect(timeline).toHaveTextContent(/Dispatched to/);
 
+    // Wave 5: Correct details, Start recall and Archive live in the More menu, after Dispatch
     // Closing the correction dialog with unsaved edits asks first (redesign R3)
+    fireEvent.click(screen.getByTestId('batch-more-btn'));
     fireEvent.click(screen.getByTestId('open-raw-material-btn'));
     fireEvent.change(screen.getByTestId('raw-quantity'), { target: { value: '999' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -190,6 +192,7 @@ describe('BatchDetailPage (Phase 6 Part D)', () => {
     await waitFor(() => expect(screen.queryByTestId('raw-quantity')).toBeNull());
 
     // Correct raw material
+    fireEvent.click(screen.getByTestId('batch-more-btn'));
     fireEvent.click(screen.getByTestId('open-raw-material-btn'));
     fireEvent.change(screen.getByTestId('raw-quantity'), { target: { value: '130' } });
     fireEvent.change(screen.getByTestId('raw-reason'), {
@@ -219,6 +222,7 @@ describe('BatchDetailPage (Phase 6 Part D)', () => {
     });
 
     // Archive batch
+    fireEvent.click(screen.getByTestId('batch-more-btn'));
     fireEvent.click(screen.getByTestId('open-archive-dialog-btn'));
     fireEvent.change(screen.getByLabelText(/Reason for archiving/i), {
       target: { value: 'Test archive cleanup' }
@@ -252,6 +256,8 @@ describe('BatchDetailPage (Phase 6 Part D)', () => {
     });
 
     expect(screen.getByTestId('open-dispatch-dialog-btn')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('batch-more-btn'));
+    expect(screen.getByTestId('print-label-btn')).toBeInTheDocument();
     expect(screen.queryByTestId('open-raw-material-btn')).toBeNull();
     expect(screen.queryByTestId('open-archive-dialog-btn')).toBeNull();
     expect(screen.queryByTestId('save-batch-note-btn')).toBeNull();
@@ -357,7 +363,7 @@ describe('BatchDetailPage (Phase 6 Part D)', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Unable to load QR code')).toBeInTheDocument();
+      expect(screen.getByText('Could not load the QR code')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Try again/i }));
@@ -392,7 +398,9 @@ describe('BatchDetailPage (Phase 6 Part D)', () => {
       expect(screen.getByTestId('scans-empty-state')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('No scans yet')).toBeInTheDocument();
+    // Wave 5: an empty section is one line
+    expect(screen.getByTestId('scans-empty-state')).toHaveTextContent('Nobody has scanned this QR code yet.');
+    expect(screen.queryByTestId('scans-data-container')).toBeNull();
   });
 
   it('offers Start recall to the quality team, and shows the recall banner and blocks dispatch on a recalled batch', async () => {
@@ -403,6 +411,7 @@ describe('BatchDetailPage (Phase 6 Part D)', () => {
     const manager = { id: 'u-m', name: 'Manager', username: 'mgr', email: 'm@tracex.demo', role: 'manager' as const, superAdmin: false, active: true };
 
     const first = renderDetail(manager);
+    fireEvent.click(await screen.findByTestId('batch-more-btn'));
     expect(await screen.findByTestId('open-recall-dialog-btn')).toBeInTheDocument();
     expect(screen.queryByTestId('batch-recall-banner')).not.toBeInTheDocument();
     first.unmount();
@@ -417,6 +426,41 @@ describe('BatchDetailPage (Phase 6 Part D)', () => {
     expect(screen.getByTestId('open-dispatch-dialog-btn')).toBeDisabled();
     expect(screen.getByTestId('batch-dispatch-block')).toHaveTextContent('Under recall RC-2026-12-001');
     // Dispatch coordinators cannot start recalls
+    fireEvent.click(screen.getByTestId('batch-more-btn'));
     expect(screen.queryByTestId('open-recall-dialog-btn')).not.toBeInTheDocument();
+  });
+
+  it('keeps one inspection card with the latest verdict, a Record inspection link for inspectors, and a keyboard More menu', async () => {
+    vi.spyOn(Endpoints, 'fetchBatchDetail').mockResolvedValue({
+      ...SAMPLE_BATCH_DETAIL,
+      qualityCheck: { status: 'PASSED', rating: 4, inspectorName: 'Asha Rawat', inspectedAt: '2026-10-05T08:00:00Z' }
+    });
+    vi.spyOn(Endpoints, 'fetchBatchInspections').mockResolvedValue(SAMPLE_INSPECTIONS);
+    vi.spyOn(Endpoints, 'fetchBatchQr').mockResolvedValue(SAMPLE_QR);
+    vi.spyOn(Endpoints, 'fetchBatchScans').mockResolvedValue(SAMPLE_SCANS);
+    renderDetail({ id: 'u-qi', name: 'Asha Rawat', username: 'asha', email: 'asha@tracex.demo', role: 'quality-inspector', superAdmin: false, active: true });
+
+    const snapshot = await screen.findByTestId('batch-quality-snapshot');
+    expect(snapshot).toHaveTextContent('Rated 4 of 5 by Asha Rawat');
+    expect(within(screen.getByTestId('batch-inspections-section')).getByTestId('batch-quality-snapshot')).toBe(snapshot);
+    expect(screen.getByTestId('record-inspection-link')).toHaveAttribute('href', '/inspections?inspect=b-detail-1');
+
+    // More menu: ArrowDown opens it on the first item, arrows move, Escape closes and returns focus
+    const more = screen.getByTestId('batch-more-btn');
+    expect(more).toHaveAttribute('aria-haspopup', 'menu');
+    more.focus();
+    fireEvent.keyDown(more, { key: 'ArrowDown' });
+    const menu = await screen.findByRole('menu');
+    const items = within(menu).getAllByRole('menuitem');
+    await waitFor(() => expect(items[0]).toHaveFocus());
+    expect(items[0]).toHaveTextContent('Print QR label');
+    fireEvent.keyDown(menu, { key: 'End' });
+    await waitFor(() => expect(items[items.length - 1]).toHaveFocus());
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    await waitFor(() => expect(items[0]).toHaveFocus());
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(more).toHaveFocus();
+    expect(more).toHaveAttribute('aria-expanded', 'false');
   });
 });

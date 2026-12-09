@@ -10,6 +10,7 @@ export * from './States';
 export * from './PageBackdrop';
 export * from './ErrorBoundary';
 export * from './Popover';
+export * from './ActionMenu';
 export * from './Console';
 export * from './ShelfLifeRail';
 export * from './CommandPalette';

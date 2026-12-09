@@ -35,6 +35,32 @@ export function EmptyState({
   );
 }
 
+export interface EmptySectionProps {
+  /** The section heading, for example "Dispatches". */
+  title: string;
+  /** One line saying what will appear here, for example "Not dispatched yet." */
+  message: string;
+  action?: ReactNode;
+  testId?: string;
+  messageTestId?: string;
+}
+
+/**
+ * A page section with nothing in it yet (UI fix wave 5): its heading and one line instead of a
+ * full card with an icon, so empty sections do not make a page long.
+ */
+export function EmptySection({ title, message, action, testId, messageTestId }: EmptySectionProps) {
+  return (
+    <section className={styles.emptySection} data-testid={testId}>
+      <h2 className={styles.emptySectionTitle}>{title}</h2>
+      <p className={styles.emptySectionText} data-testid={messageTestId}>
+        {message}
+      </p>
+      {action ? <div className={styles.emptySectionAction}>{action}</div> : null}
+    </section>
+  );
+}
+
 export interface ErrorStateProps {
   title?: string | undefined;
   description?: string | undefined;

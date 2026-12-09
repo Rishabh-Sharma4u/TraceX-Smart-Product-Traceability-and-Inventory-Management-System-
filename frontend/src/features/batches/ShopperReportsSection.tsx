@@ -5,7 +5,7 @@ import { fetchBatchReports, resolveProductReport } from '../../api/endpoints';
 import type { ProductReportDto } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { canResolveShopperReports } from '../../auth/permissions.generated';
-import { Button, Dialog, EmptyState, ErrorState, Field, Skeleton, StatusBadge, Textarea, useToast } from '../../components/ui';
+import { Button, Dialog, EmptySection, ErrorState, Field, Skeleton, StatusBadge, Textarea, useToast } from '../../components/ui';
 import { formatTimestamp } from '../../lib/dates';
 import { REPORT_STRINGS as R } from '../../strings/reports';
 
@@ -38,6 +38,11 @@ export function ShopperReportsSection({ batchId }: { batchId: string }) {
   const reports = reportsQuery.data ?? [];
   const openCount = reports.filter((r) => r.status === 'OPEN').length;
 
+  // Wave 5: with no reports the section is one line
+  if (reportsQuery.isSuccess && reports.length === 0) {
+    return <EmptySection title={R.heading} message={R.emptyLine} testId="batch-reports-section" messageTestId="batch-reports-empty" />;
+  }
+
   return (
     <section className={coreStyles.sectionCard} data-testid="batch-reports-section">
       <div className={coreStyles.sectionHeader}>
@@ -60,8 +65,6 @@ export function ShopperReportsSection({ batchId }: { batchId: string }) {
           description={reportsQuery.error instanceof Error ? reportsQuery.error.message : R.loadFailed}
           onRetry={() => void reportsQuery.refetch()}
         />
-      ) : reports.length === 0 ? (
-        <EmptyState title={R.emptyTitle} description={R.emptyBody} />
       ) : (
         <ul className={coreStyles.timelineList} data-testid="batch-reports-list">
           {reports.map((r) => (

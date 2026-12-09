@@ -543,6 +543,15 @@ The strict UI and UX audit of 8 December 2026 scored TraceX 6 out of 10 and list
 - The shelf-life bar now shows the time left, so a full green bar means plenty of time and an almost empty one means the batch expires soon.
 - Checks: backend `933` tests, `0` failures (new: a held batch has no rank; a held and a recalled batch leave Next to dispatch and show as blocked); frontend `204` unit tests in `35` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes.
 
+#### Wave 5: tables that scroll with the page, and a shorter batch page (2026-12-09)
+
+- Tables no longer scroll inside a fixed-height box on wide screens. From 1280px wide a table grows with the page and its header row sticks under the top bar; if its columns do not fit, it falls back to a sideways scroll. The Batches table merges Status and Shelf life into one column so it fits at 1280px.
+- Batch page: Dispatch is the one main button, and the other actions (Print QR label, Correct details, Start recall, Archive) are in a More menu that works with the keyboard. There is one print button ("Print QR label"); Ctrl+P still prints the full batch sheet.
+- The two inspection cards became one Inspections section with a Record inspection link, the latest verdict, the inspector and the list. Sections with nothing in them (shopper reports, dispatches, scans, same source lot) take one line instead of a large empty card. The note card shows what shoppers see.
+- The batch page is about 1,970px tall at 1440px wide (2,081px at 1280px), down from about 2,600px.
+- On a photo banner, a secondary button keeps its dark fill when hovered or when its menu is open (before, hover turned it light with light text).
+- Checks: frontend `205` unit tests in `35` files (new: the More menu opens, moves and closes with the keyboard; the inspection section); lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes. No backend change.
+
 ---
 
 ## UI/UX Redesign

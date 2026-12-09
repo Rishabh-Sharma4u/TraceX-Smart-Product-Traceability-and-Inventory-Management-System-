@@ -20,8 +20,7 @@ export const BATCH_STRINGS = {
   columns: {
     code: 'Code',
     product: 'Product',
-    status: 'Status',
-    shelfLife: 'Shelf life',
+    statusAndShelfLife: 'Status and shelf life',
     expires: 'Expires',
     quality: 'Quality',
     quantity: 'Quantity',

@@ -180,7 +180,7 @@ Every component: default, hover, focus-visible (2px `--focus-ring`, 2px offset),
 | **Field** | label, control, help, error. | Error: `--status-danger-border`, message below with icon, linked by `aria-describedby`. Required marked with text "(required)" for screen readers. |
 | **Select** | native select styled; FilterChip menu for filters. | Same as Field. |
 | **FilterChip** (new) | suggested (`+ Status`), active (`Status: Expiring soon  x`). | "Clear filters" quiet link only when any chip is active. |
-| **Table** | toolbar (search, chips, density, count), header, rows, footer pagination. | Sortable header buttons with `aria-sort`; arrow on hover, persistent on sorted column. Sticky header inside the scroll area. Loading: 6 skeleton rows of the current density. Empty: EmptyState in the table body. Error: ErrorState with retry in the body. Caption visually hidden. Codes, dates, numbers never wrap. Row hover `--bg-elevated`; whole row not clickable (link on the code) to keep keyboard order clean. |
+| **Table** | toolbar (search, chips, density, count), header, rows, footer pagination. | Sortable header buttons with `aria-sort`; arrow on hover, persistent on sorted column. From 1280px wide the table grows with the page (no fixed-height scroll box) and its header sticks under the top bar; it measures itself and falls back to a sideways scroll only when the columns do not fit. Below 1280px it scrolls sideways inside its box. Loading: 6 skeleton rows of the current density. Empty: EmptyState in the table body. Error: ErrorState with retry in the body. Caption visually hidden. Codes, dates, numbers never wrap. Row hover `--bg-elevated`; whole row not clickable (link on the code) to keep keyboard order clean. |
 | **Dialog** | title, body, footer actions right-aligned. | Focus trap, Escape closes unless the form is dirty (then asks), opens with 150ms rise. |
 | **ConfirmDialog** | names the item and the effect; buttons are outcomes ("Archive batch" / "Keep batch"). | Safe button focused by default. Loading state on confirm. |
 | **Toast** | success, error, info; title + one line; optional action link ("View batch"). | `aria-live="polite"` (errors `assertive`), 5s, pauses on hover/focus. Copy matches the action verb ("Batch archived"). |
@@ -196,6 +196,8 @@ Every component: default, hover, focus-visible (2px `--focus-ring`, 2px offset),
 | **Timeline** | item: icon badge, title, time (mono), body; condensed items for minor events. | Ordered newest first on detail, oldest first on the public page. Group breaks stated in text. |
 | **Skeleton** | text line, tile, table row, timeline item. | Only after 300ms of loading, to avoid flashes. |
 | **EmptyState** | first use, no match, nothing yet, not allowed (role-aware). | Each has a title, one line on why, and one action (or who to ask). |
+| **EmptySection** | section heading + one line + optional action. | For a section on a detail page with nothing in it yet ("Not dispatched yet."), so an empty section takes one line, not a large empty card. |
+| **ActionMenu** | secondary button with a down arrow ("More") + a menu of actions with icons; destructive items in red, last. | `aria-haspopup="menu"`, `aria-expanded`. Enter, Space or Down opens on the first item, Up on the last; arrows, Home and End move; Escape and Tab close and return focus to the button. Drawn in a layer above the page so a photo banner cannot clip it; scrolling or resizing closes it. On a photo banner the button keeps its dark fill when hovered or open. |
 | **CommandPalette** (new) | input, groups: Pages, Batches (live search), Actions (role-filtered: Create batch, Record inspection). | Ctrl/Cmd+K or "/" opens, Escape closes, arrow keys move, Enter opens. Typing a full batch code jumps to it. `role="dialog"` + combobox/listbox pattern. Debounced 200ms. |
 | **LiveIndicator** (new) | Live (green dot + "Live"), Reconnecting (amber + "Reconnecting"), Offline (neutral + "Offline"). | Tooltip with last event time. Polite live region announces changes. Needs `openEventStream` to report its state (frontend only). |
 | **UserMenu** (new) | avatar initials, name, role; menu: Profile, Settings, Privacy Policy, Terms and Conditions, Sign out, Sign out everywhere. | Replaces the three sidebar buttons. |
@@ -267,14 +269,15 @@ Breakpoints: mobile < 640, tablet 640 to 1023, desktop >= 1024. All pages: PageH
 
 ### 6.3 Batches
 - Toolbar: search (debounced, `replace` history), chips Status and SKU, sort via headers, density, count.
-- Columns: Code (mono, link), Product (name + SKU below), Status, Shelf life (rail + days), Expires (date), Quality, Quantity (right-aligned, tabular), Origin (lot mono + village).
+- Columns: Code (mono, link), Product (name + SKU below), Status and shelf life (one column: badge with the rail and days under it), Expires (date), Quality, Quantity (right-aligned, tabular), Origin (lot mono + village). One column for status and shelf life lets the table fit at 1280px without a sideways scroll.
 - Mobile card: code, status, product, rail; tap the code to open.
 
 ### 6.4 Batch detail
-- Header strip: code, product, status badges, rail, actions (Dispatch primary; Correct details, Archive in an overflow menu), breadcrumbs.
-- Left column (2/3): Timeline (packed, note changes, inspections, dispatches, first and last scan, comments), then Comments composer.
-- Right column (1/3): Facts list, QR panel (copy link, download, print label), Scans summary.
-- Print: `@media print` hides shell; batch sheet A4 with facts, timeline and QR; "Print label" prints a 50 x 30 mm label (code, product, best before, QR).
+- Header strip: code, product, status badges, rail, actions, breadcrumbs. Actions (UI fix wave 5): Dispatch is the one primary button; everything else is in a "More" menu, in this order: Print QR label, Correct details, Start recall (red), Archive (red). Items the role cannot use are left out.
+- Left column (2/3): History, then one Inspections section (Record inspection link in its header, the latest verdict, the inspector assignment, then the list), shopper reports, dispatches, same source lot, comments.
+- Right column (1/3): Details, QR panel (copy link, download), Scans summary, Note for shoppers (a "Shoppers see" preview of the note, its change history only when there is one).
+- Sections with nothing in them yet (reports, dispatches, scans, source lot) are one line each (EmptySection). The batch page is about 1,970px tall at 1440px wide, down from about 2,600px.
+- Print: `@media print` hides shell; Ctrl+P prints the A4 batch sheet with facts, timeline and QR; "Print QR label" prints a 50 x 30 mm label (code, product, best before, QR). There is one print action on screen, not three.
 - Unsaved: note and correction dialog guard.
 
 ### 6.5 Archived batches

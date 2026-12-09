@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import styles from './ui.module.css';
 import { Button } from './Button';
@@ -54,6 +54,22 @@ export function Table<T>({
   onSortChange
 }: TableProps<T>) {
   const density = useOptionalTheme()?.prefs.tableDensity ?? 'default';
+  // Wave 5: on wide screens the table has no scroll box, so its header can stick under the top bar.
+  // If the table is still wider than the page, it gets a sideways scroll instead of spilling out.
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const tableRef = useRef<HTMLTableElement | null>(null);
+  const [fits, setFits] = useState(true);
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    const table = tableRef.current;
+    if (!container || !table || typeof ResizeObserver === 'undefined') return undefined;
+    const measure = () => setFits(table.scrollWidth <= container.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, [data.length, columns.length]);
 
   if (!isLoading && data.length === 0) {
     return <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />;
@@ -61,7 +77,9 @@ export function Table<T>({
 
   return (
     <div
+      ref={containerRef}
       className={styles.tableContainer}
+      data-fits={fits ? 'true' : 'false'}
       role="region"
       aria-label={caption}
       aria-busy={isLoading || undefined}
@@ -70,7 +88,7 @@ export function Table<T>({
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
     >
-      <table className={styles.table}>
+      <table ref={tableRef} className={styles.table}>
         <caption className={styles.tableCaption}>{caption}</caption>
         <thead>
           <tr>

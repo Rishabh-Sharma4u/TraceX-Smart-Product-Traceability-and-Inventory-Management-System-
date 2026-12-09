@@ -70,6 +70,33 @@
   text-decoration: none;
 }
 
+/* "More" action menu (ActionMenu, UI fix wave 5) */
+.actionMenu {
+  position: fixed;
+  top: var(--menu-top, 0);
+  right: var(--menu-right, 0.5rem);
+  left: auto;
+  min-width: 13rem;
+}
+
+.actionMenu .menuItem:focus {
+  background-color: var(--bg-elevated);
+  outline: 2px solid var(--focus-ring, var(--accent-primary));
+  outline-offset: -2px;
+}
+
+.menuItemIcon {
+  display: inline-flex;
+  color: var(--text-secondary);
+}
+
+.menuItemDanger,
+.menuItemDanger:hover,
+.menuItemDanger:focus-visible,
+.menuItemDanger .menuItemIcon {
+  color: var(--status-danger-text);
+}
+
 .menuItemSelected {
   font-weight: var(--weight-semibold);
 }

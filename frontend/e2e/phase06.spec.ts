@@ -259,7 +259,8 @@ test.describe('Phase 6 E2E Verification Suite (Core Feature UI & Checks 6, 8, 9)
       'Initial E2E harvest note'
     );
 
-    // Edit raw-material fields with required reason
+    // Edit raw-material fields with required reason (UI fix wave 5: the action is in the More menu)
+    await page.getByTestId('batch-more-btn').click();
     await page.getByTestId('open-raw-material-btn').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByTestId('raw-farmer-name').fill('Kundan Singh Bisht');
@@ -461,6 +462,7 @@ test.describe('Phase 6 E2E Verification Suite (Core Feature UI & Checks 6, 8, 9)
     // 1. Admin archives and restores batch
     await uiSignIn(page, 'admin');
     await page.goto(`/batches/${batchToArchive.id}`);
+    await page.getByTestId('batch-more-btn').click();
     await page.getByTestId('open-archive-dialog-btn').click();
     await page.getByLabel(/Reason for archiving/i).fill('Duplicate E2E test entry');
     await page.getByRole('button', { name: 'Archive batch' }).click();
@@ -476,7 +478,10 @@ test.describe('Phase 6 E2E Verification Suite (Core Feature UI & Checks 6, 8, 9)
     await uiSignIn(page, 'factory_mgr');
     await page.goto(`/batches/${batchToArchive.id}`);
     await expect(page.getByTestId('detail-batch-code')).toHaveText(batchToArchive.batchCode);
+    await page.getByTestId('batch-more-btn').click();
+    await expect(page.getByTestId('open-raw-material-btn')).toBeVisible();
     await expect(page.getByTestId('open-archive-dialog-btn')).toHaveCount(0);
+    await page.keyboard.press('Escape');
 
     await page.goto('/batches');
     await expect(page.getByTestId('view-archived-batches-btn')).toHaveCount(0);

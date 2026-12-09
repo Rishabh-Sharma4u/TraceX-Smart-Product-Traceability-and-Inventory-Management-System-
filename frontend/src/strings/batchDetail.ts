@@ -5,7 +5,10 @@ export const DETAIL_STRINGS = {
   breadcrumbBatches: 'Batches',
   loading: 'Loading batch details',
   errorTitle: 'Could not load this batch',
-  print: 'Print',
+  /** Wave 5: one print action, named for what it prints. Ctrl+P still prints the full batch sheet. */
+  printLabel: 'Print QR label',
+  more: 'More',
+  moreLabel: (code: string) => `More actions for ${code}`,
   correct: 'Correct details',
   archive: 'Archive',
   dispatch: 'Dispatch',
@@ -56,15 +59,15 @@ export const DETAIL_STRINGS = {
     lastShipmentTo: 'Last shipment to'
   },
   quality: {
-    heading: 'Latest inspection',
-    subtitle: 'The verdict that decides whether this batch can ship.',
-    emptyTitle: 'Not inspected yet',
-    emptyBody: 'A quality inspector records inspections from the Inspections page.'
+    heading: 'Latest verdict',
+    summary: (rating: number, inspector: string, when: string) => `Rated ${rating} of 5 by ${inspector}, ${when}`,
+    none: 'Not inspected yet. The latest verdict decides whether this batch can ship.'
   },
   note: {
     heading: 'Note shown to shoppers',
-    current: 'Shown on the QR page now:',
-    none: 'No note yet',
+    subtitle: 'Anyone who scans the QR code reads this note.',
+    previewLabel: 'Shoppers see',
+    none: 'No note yet. The QR page shows nothing here.',
     label: 'New note for shoppers',
     hint: 'Appears on the public QR page. Keep internal details out of it: use Comments for those.',
     placeholder: 'For example: hand-picked after the first rain',
@@ -79,32 +82,49 @@ export const DETAIL_STRINGS = {
     subtitle: 'Print it on the pack. Shoppers who scan it see the public trace page.',
     copy: 'Copy link',
     download: 'Download PNG',
-    printLabel: 'Print label',
     open: 'Open public page',
+    loading: 'Loading the QR code',
+    errorTitle: 'Could not load the QR code',
+    alt: (code: string) => `QR code for batch ${code}`,
     copied: 'Link copied',
     copiedBody: 'The public trace link is on your clipboard.'
   },
   scans: {
     heading: 'Scans',
     subtitle: 'How often the QR code was scanned, and from what.',
-    emptyTitle: 'No scans yet',
-    emptyBody: 'Nobody has scanned this QR code yet.',
+    empty: 'Nobody has scanned this QR code yet.',
+    loading: 'Loading scan activity',
+    errorTitle: 'Could not load scan activity',
     total: 'Total scans:',
     last: 'Last scanned:',
-    never: 'Never'
+    never: 'Never',
+    byDevice: 'By device',
+    bySource: 'By source',
+    devices: { mobile: 'Mobile', tablet: 'Tablet', desktop: 'Desktop', unknown: 'Unknown' },
+    sources: { buyer: 'Buyer', factory: 'Factory', qa: 'Quality check' }
   },
   dispatches: {
     heading: 'Dispatches',
     subtitle: 'Who it was shipped to, and why if it went out of order.',
-    emptyTitle: 'Not dispatched yet',
-    emptyBody: 'Dispatches will show up here.'
+    empty: 'Not dispatched yet.',
+    shippedOn: (date: string) => `Shipped ${date}`,
+    by: (who: string) => `Dispatched by ${who}`,
+    recorded: (when: string) => `Recorded ${when}`,
+    override: 'Shipped out of order. Reason:'
   },
   inspections: {
     heading: 'Inspections',
     subtitle: 'Every inspection of this batch. They cannot be changed or deleted.',
-    restricted: 'Your role cannot open inspection checklists. The latest verdict is shown under Latest inspection.',
-    emptyTitle: 'No inspections yet',
-    emptyBody: 'A quality inspector records inspections from the Inspections page.'
+    restricted: 'Your role cannot open inspection checklists. The latest verdict is shown above.',
+    record: 'Record inspection',
+    empty: 'No inspections yet.',
+    loading: 'Loading batch inspections',
+    errorTitle: 'Could not load the inspections',
+    rating: (n: number) => `Rated ${n} of 5`,
+    latest: '(latest)',
+    by: (who: string) => `Inspector: ${who}`,
+    findings: 'Findings:',
+    recommendation: 'Recommendation:'
   },
   comments: {
     heading: 'Comments',

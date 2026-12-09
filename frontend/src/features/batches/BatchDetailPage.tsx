@@ -10,7 +10,6 @@ import {
   FileText,
   Lock,
   Package,
-  Printer,
   ScanLine,
   ShieldAlert,
   Tag,
@@ -32,6 +31,7 @@ import {
 import { useAuth } from '../../auth/AuthContext';
 import {
   canArchiveBatch,
+  canCreateInspection,
   canDispatchBatch,
   canEditBatchNote,
   canEditRawMaterial,
@@ -41,10 +41,13 @@ import {
   canStartRecall
 } from '../../auth/permissions.generated';
 import {
+  ActionMenu,
+  type ActionMenuItem,
   Button,
+  ButtonLink,
   ConfirmDialog,
   Dialog,
-  EmptyState,
+  EmptySection,
   ErrorState,
   Field,
   Input,
@@ -71,7 +74,7 @@ import { StartRecallDialog } from '../recalls/StartRecallDialog';
 import { RECALL_STRINGS } from '../../strings/recalls';
 import { InspectorAssignment } from './InspectorAssignment';
 import { DETAIL_STRINGS as D } from '../../strings/batchDetail';
-import { STATUS_STRINGS, expiryInWords } from '../../strings/status';
+import { expiryInWords } from '../../strings/status';
 
 const UNIT_OPTIONS = ['Kg', 'Units', 'Liters'] as const;
 
@@ -376,7 +379,6 @@ export function BatchDetailPage() {
     return items.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   }, [batch, inspectionsQuery.data, scansQuery.data]);
 
-  const printSheet = () => window.print();
   const printLabel = () => {
     const root = document.documentElement;
     root.setAttribute('data-print', 'label');
@@ -406,6 +408,42 @@ export function BatchDetailPage() {
     setRawFieldErrors({});
     rawMaterialMutation.mutate();
   };
+
+  // Wave 5: everything but Dispatch lives in one "More" menu; Start recall and Archive are last and red
+  const moreItems: ActionMenuItem[] = !batch
+    ? []
+    : [
+        { id: 'print-label', label: D.printLabel, icon: <Tag size={15} />, onSelect: printLabel, testId: 'print-label-btn' },
+        ...(canEditRawMaterial(user) && !batch.deleted
+          ? [{ id: 'correct', label: D.correct, icon: <Edit3 size={15} />, onSelect: () => setRawMaterialOpen(true), testId: 'open-raw-material-btn' }]
+          : []),
+        ...(canStartRecall(user) && !batch.deleted && !batch.recallHold
+          ? [
+              {
+                id: 'recall',
+                label: RECALL_STRINGS.start,
+                icon: <ShieldAlert size={15} />,
+                onSelect: () => setRecallOpen(true),
+                danger: true,
+                testId: 'open-recall-dialog-btn'
+              }
+            ]
+          : []),
+        ...(canArchiveBatch(user) && !batch.deleted
+          ? [
+              {
+                id: 'archive',
+                label: D.archive,
+                icon: <Archive size={15} />,
+                onSelect: () => setArchiveOpen(true),
+                danger: true,
+                testId: 'open-archive-dialog-btn'
+              }
+            ]
+          : [])
+      ];
+  const mayRecordInspection =
+    canCreateInspection(user) && !batch?.deleted && batch?.lifecycleState !== 'DISPATCHED' && batch?.status !== 'EXPIRED';
 
   return (
     <div className={coreStyles.pageStack} data-testid="batch-detail-page">
@@ -441,44 +479,6 @@ export function BatchDetailPage() {
         actions={
           batch ? (
             <>
-              <Button variant="ghost" size="sm" leftIcon={<Printer size={15} />} onClick={printSheet} data-testid="print-batch-btn">
-                {D.print}
-              </Button>
-              {canEditRawMaterial(user) && !batch.deleted ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  leftIcon={<Edit3 size={15} />}
-                  onClick={() => setRawMaterialOpen(true)}
-                  data-testid="open-raw-material-btn"
-                >
-                  {D.correct}
-                </Button>
-              ) : null}
-              {canStartRecall(user) && !batch.deleted && !batch.recallHold ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={styles.dangerGhost}
-                  leftIcon={<ShieldAlert size={15} />}
-                  onClick={() => setRecallOpen(true)}
-                  data-testid="open-recall-dialog-btn"
-                >
-                  {RECALL_STRINGS.start}
-                </Button>
-              ) : null}
-              {canArchiveBatch(user) && !batch.deleted ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={styles.dangerGhost}
-                  leftIcon={<Archive size={15} />}
-                  onClick={() => setArchiveOpen(true)}
-                  data-testid="open-archive-dialog-btn"
-                >
-                  {D.archive}
-                </Button>
-              ) : null}
               {canDispatchBatch(user) && batch.lifecycleState !== 'DISPATCHED' && !batch.deleted ? (
                 <span className={styles.dispatchAction}>
                   <Button
@@ -499,6 +499,7 @@ export function BatchDetailPage() {
                   ) : null}
                 </span>
               ) : null}
+              <ActionMenu label={D.more} ariaLabel={D.moreLabel(batch.batchCode ?? '')} items={moreItems} testId="batch-more-btn" />
             </>
           ) : null
         }
@@ -556,481 +557,446 @@ export function BatchDetailPage() {
 
           <div className={styles.detailLayout}>
             <div className={styles.detailMain}>
-            <section className={coreStyles.sectionCard} data-testid="batch-timeline-section">
-              <div className={coreStyles.sectionHeader}>
-                <div>
-                  <h2 className={coreStyles.sectionTitle}>{D.history.heading}</h2>
-                  <p className={coreStyles.sectionSubtitle}>{D.history.subtitle}</p>
-                </div>
-              </div>
-              {history.length === 0 ? (
-                <p className={coreStyles.sectionSubtitle}>{D.history.empty}</p>
-              ) : (
-                <Timeline label={D.history.heading} entries={history} testId="batch-timeline" />
-              )}
-            </section>
-
-            <section className={coreStyles.sectionCard} data-testid="batch-inspections-section">
-              <div className={coreStyles.sectionHeader}>
-                <div>
-                  <h2 className={coreStyles.sectionTitle}>{D.inspections.heading}</h2>
-                  <p className={coreStyles.sectionSubtitle}>{D.inspections.subtitle}</p>
-                </div>
-              </div>
-              {batch ? <InspectorAssignment batch={batch} /> : null}
-
-              {!allowBatchInspections ? (
-                <p className={coreStyles.sectionSubtitle} data-testid="inspections-role-restricted-msg">
-                  {D.inspections.restricted}
-                </p>
-              ) : inspectionsQuery.isPending ? (
-                <Skeleton label="Loading batch inspections" />
-              ) : inspectionsQuery.isError ? (
-                <ErrorState
-                  title="Unable to load batch inspections"
-                  description={
-                    inspectionsQuery.error instanceof Error
-                      ? inspectionsQuery.error.message
-                      : 'Failed to load inspections.'
-                  }
-                  onRetry={() => void inspectionsQuery.refetch()}
-                />
-              ) : !inspectionsQuery.data || inspectionsQuery.data.length === 0 ? (
-                <EmptyState
-                  title={D.inspections.emptyTitle}
-                  description={D.inspections.emptyBody}
-                />
-              ) : (
-                <ul className={coreStyles.timelineList} data-testid="batch-inspections-list">
-                  {inspectionsQuery.data.map((insp) => (
-                    <li key={insp.id} className={coreStyles.timelineItem}>
-                      <div className={coreStyles.itemCardHeader}>
-                        <div className={coreStyles.inlineRow}>
-                          {insp.status ? (
-                            <StatusBadge status={insp.status as StatusBadgeValue} />
-                          ) : null}
-                          <span>Rating: {insp.rating}/5</span>
-                          {insp.isLatest ? (
-                            <span className={coreStyles.metaLabel}>(Latest)</span>
-                          ) : null}
-                        </div>
-                        <span className={coreStyles.metaLabel}>
-                          {formatTimestamp(insp.createdAt)}
-                        </span>
-                      </div>
-                      <div className={coreStyles.metaLabel}>
-                        Inspector: {insp.inspectedBy?.name ?? insp.inspectedBy?.username ?? EMPTY_VALUE}
-                      </div>
-                      {insp.findings ? (
-                        <div>
-                          <strong>Findings:</strong> {insp.findings}
-                        </div>
-                      ) : null}
-                      {insp.recommendation ? (
-                        <div>
-                          <strong>Recommendation:</strong> {insp.recommendation}
-                        </div>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            {batch.id && canViewShopperReports(user) ? <ShopperReportsSection batchId={batch.id} /> : null}
-
-            <section className={coreStyles.sectionCard} data-testid="batch-dispatch-history-section">
-              <div className={coreStyles.sectionHeader}>
-                <div>
-                  <h2 className={coreStyles.sectionTitle}>{D.dispatches.heading}</h2>
-                  <p className={coreStyles.sectionSubtitle}>{D.dispatches.subtitle}</p>
-                </div>
-              </div>
-
-              {batch.dispatchHistory && batch.dispatchHistory.length > 0 ? (
-                <ul className={coreStyles.timelineList} data-testid="batch-dispatch-history-list">
-                  {batch.dispatchHistory.map((d, idx) => (
-                    <li key={`${d.dispatchedAt ?? idx}-${idx}`} className={coreStyles.timelineItem}>
-                      <div className={coreStyles.timelineHeader}>
-                        <strong>
-                          Buyer: {d.buyerName}
-                          {d.quantity ? ` (${D.quantity(d.quantity, batch.unit)})` : ''}
-                        </strong>
-                        <span>Dispatch Date: {formatBusinessDate(d.dispatchDate)}</span>
-                      </div>
-                      <div className={coreStyles.timelineHeader}>
-                        <span>Dispatched by: {d.dispatchedBy}</span>
-                        <span>Recorded: {formatTimestamp(d.dispatchedAt)}</span>
-                      </div>
-                      {d.outOfOrder ? (
-                        <div className={coreStyles.metaValue}>
-                          <strong>FEFO Override Reason:</strong> {d.overrideReason}
-                        </div>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <EmptyState
-                  title={D.dispatches.emptyTitle}
-                  description={D.dispatches.emptyBody}
-                />
-              )}
-            </section>
-
-            {batch.id && canViewLotFamily(user) ? <LotFamilySection batchId={batch.id} /> : null}
-
-            {batch.id ? (
-              <section className={coreStyles.sectionCard} data-testid="batch-comments-section">
+              <section className={coreStyles.sectionCard} data-testid="batch-timeline-section">
                 <div className={coreStyles.sectionHeader}>
                   <div>
-                    <h2 className={coreStyles.sectionTitle}>{D.comments.heading}</h2>
-                    <p className={coreStyles.sectionSubtitle}>{D.comments.subtitle}</p>
+                    <h2 className={coreStyles.sectionTitle}>{D.history.heading}</h2>
+                    <p className={coreStyles.sectionSubtitle}>{D.history.subtitle}</p>
                   </div>
                 </div>
-                <RecordComments refType="batch" refId={batch.id} />
+                {history.length === 0 ? (
+                  <p className={coreStyles.sectionSubtitle}>{D.history.empty}</p>
+                ) : (
+                  <Timeline label={D.history.heading} entries={history} testId="batch-timeline" />
+                )}
               </section>
-            ) : null}
-            </div>
-            <div className={styles.detailSide}>
-          <section className={coreStyles.sectionCard} data-testid="batch-overview-section">
-            <div className={coreStyles.sectionHeader}>
-              <div>
-                <h2 className={coreStyles.sectionTitle}>{D.details.heading}</h2>
-                <p className={coreStyles.sectionSubtitle}>{D.details.subtitle}</p>
-              </div>
-            </div>
 
-            <div className={coreStyles.detailGrid}>
-              <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>{D.details.code}</span>
-                <span className={coreStyles.monoCode} data-testid="detail-batch-code">
-                  {batch.batchCode}
-                </span>
-              </div>
-              <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>{D.details.product}</span>
-                <span className={coreStyles.metaValue}>
-                  {batch.productName} ({batch.sku})
-                </span>
-              </div>
-              <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>{D.details.packDate}</span>
-                <span className={coreStyles.metaValue} data-testid="detail-pack-date">
-                  {formatBusinessDate(batch.packDate)}
-                </span>
-              </div>
-              <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>{D.details.expiryDate}</span>
-                <span className={coreStyles.metaValue} data-testid="detail-expiry-date">
-                  {formatBusinessDate(batch.expiryDate)}
-                </span>
-              </div>
-              <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>{D.details.timeLeft}</span>
-                <span className={coreStyles.metaValue} data-testid="detail-days-until-expiry">
-                  {batch.status === 'EXCEPTION'
-                    ? D.details.timeLeftException
-                    : expiryInWords(batch.daysUntilExpiry, batch.status)}
-                </span>
-              </div>
-              <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>{D.details.quantity}</span>
-                <span className={coreStyles.metaValue} data-testid="detail-quantity">
-                  {D.details.quantityYield(batch.quantityProduced, batch.unit, batch.yieldPercent)}
-                </span>
-              </div>
-              <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>{D.details.lot}</span>
-                <span className={coreStyles.monoCode} data-testid="detail-lot-code">
-                  {batch.sourceLotCode}
-                </span>
-              </div>
-              <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>{D.details.origin}</span>
-                <span className={coreStyles.metaValue} data-testid="detail-farmer-village">
-                  {batch.farmerName}, {batch.village}
-                </span>
-              </div>
-              {batch.buyerName ? (
-                <div className={coreStyles.metaItem}>
-                  <span className={coreStyles.metaLabel}>
-                    {batch.lifecycleState === 'DISPATCHED' ? D.details.dispatchedTo : D.details.lastShipmentTo}
-                  </span>
-                  <span className={coreStyles.metaValue} data-testid="detail-buyer-name">
-                    {batch.buyerName} ({formatBusinessDate(batch.dispatchDate)})
-                  </span>
-                </div>
-              ) : null}
-            </div>
-          </section>
-
-            <section className={coreStyles.sectionCard} data-testid="batch-quality-snapshot">
-              <div className={coreStyles.sectionHeader}>
-                <div>
-                  <h2 className={coreStyles.sectionTitle}>{D.quality.heading}</h2>
-                  <p className={coreStyles.sectionSubtitle}>{D.quality.subtitle}</p>
-                </div>
-                {batch.qualityCheck?.status ? (
-                  <StatusBadge status={batch.qualityCheck.status as StatusBadgeValue} />
-                ) : null}
-              </div>
-
-              {batch.qualityCheck ? (
-                <div className={coreStyles.detailGrid}>
-                  <div className={coreStyles.metaItem}>
-                    <span className={coreStyles.metaLabel}>Verdict</span>
-                    <span className={coreStyles.metaValue}>
-                      {STATUS_STRINGS[batch.qualityCheck.status as keyof typeof STATUS_STRINGS] ?? batch.qualityCheck.status}
-                    </span>
-                  </div>
-                  <div className={coreStyles.metaItem}>
-                    <span className={coreStyles.metaLabel}>Rating</span>
-                    <span className={coreStyles.metaValue}>
-                      {batch.qualityCheck.rating} / 5
-                    </span>
-                  </div>
-                  <div className={coreStyles.metaItem}>
-                    <span className={coreStyles.metaLabel}>Inspector</span>
-                    <span className={coreStyles.metaValue}>
-                      {batch.qualityCheck.inspectorName}
-                    </span>
-                  </div>
-                  <div className={coreStyles.metaItem}>
-                    <span className={coreStyles.metaLabel}>Inspected</span>
-                    <span className={coreStyles.metaValue}>
-                      {formatTimestamp(batch.qualityCheck.inspectedAt)}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <EmptyState
-                  title={D.quality.emptyTitle}
-                  description={D.quality.emptyBody}
-                />
-              )}
-            </section>
-
-            <section className={coreStyles.sectionCard} data-testid="batch-qr-section">
-              <div className={coreStyles.sectionHeader}>
-                <div>
-                  <h2 className={coreStyles.sectionTitle}>{D.qr.heading}</h2>
-                  <p className={coreStyles.sectionSubtitle}>{D.qr.subtitle}</p>
-                </div>
-              </div>
-
-              {qrQuery.isPending ? (
-                <Skeleton label="Loading QR code" />
-              ) : qrQuery.isError ? (
-                <ErrorState
-                  title="Unable to load QR code"
-                  description={
-                    qrQuery.error instanceof Error
-                      ? qrQuery.error.message
-                      : 'Failed to load batch QR code.'
-                  }
-                  onRetry={() => void qrQuery.refetch()}
-                />
-              ) : qrQuery.data ? (
-                <div className={coreStyles.qrContainer}>
-                  <img
-                    src={qrQuery.data.qrCodeDataUrl}
-                    alt={`QR code for batch ${batch.batchCode ?? ''}`}
-                    className={coreStyles.qrImage}
-                    data-testid="batch-qr-image"
-                  />
-                  <div className={coreStyles.qrUrlBox} data-testid="qr-absolute-url">
-                    {qrQuery.data.qrAbsoluteUrl}
-                  </div>
-                  <div className={coreStyles.filterActionGroup}>
-                    <Button variant="secondary" size="sm" leftIcon={<Copy size={15} />} onClick={handleCopyQrUrl} data-testid="copy-qr-url-btn">
-                      {D.qr.copy}
-                    </Button>
-                    <Button variant="secondary" size="sm" leftIcon={<Download size={15} />} onClick={handleDownloadQr} data-testid="download-qr-btn">
-                      {D.qr.download}
-                    </Button>
-                    <Button variant="secondary" size="sm" leftIcon={<Tag size={15} />} onClick={printLabel} data-testid="print-label-btn">
-                      {D.qr.printLabel}
-                    </Button>
-                    <a
-                      href={qrQuery.data.qrAbsoluteUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={styles.inlineLink}
-                      data-testid="open-public-trace-link"
-                    >
-                      <ExternalLink size={15} aria-hidden="true" /> {D.qr.open}
-                    </a>
-                  </div>
-                </div>
-              ) : (
-                <EmptyState
-                  title="No QR code available"
-                  description="Could not retrieve a QR code for this batch."
-                />
-              )}
-            </section>
-
-            <section className={coreStyles.sectionCard} data-testid="batch-scans-section">
-              <div className={coreStyles.sectionHeader}>
-                <div>
-                  <h2 className={coreStyles.sectionTitle}>{D.scans.heading}</h2>
-                  <p className={coreStyles.sectionSubtitle}>{D.scans.subtitle}</p>
-                </div>
-              </div>
-
-              {scansQuery.isPending ? (
-                <Skeleton label="Loading scan activity" />
-              ) : scansQuery.isError ? (
-                <ErrorState
-                  title="Unable to load scan activity"
-                  description={
-                    scansQuery.error instanceof Error
-                      ? scansQuery.error.message
-                      : 'Failed to load scan activity.'
-                  }
-                  onRetry={() => void scansQuery.refetch()}
-                />
-              ) : !scansQuery.data || scansQuery.data.total === 0 ? (
-                <div data-testid="scans-empty-state">
-                  <EmptyState
-                    title={D.scans.emptyTitle}
-                    description={D.scans.emptyBody}
-                  />
-                </div>
-              ) : (
-                <div className={coreStyles.scansContainer} data-testid="scans-data-container">
-                  <div className={coreStyles.scansOverview}>
-                    <div>
-                      <span className={coreStyles.metaLabel}>{D.scans.total} </span>
-                      <strong className={coreStyles.metricValue} data-testid="scans-total">
-                        {scansQuery.data.total}
-                      </strong>
-                    </div>
-                    <div>
-                      <span className={coreStyles.metaLabel}>{D.scans.last} </span>
-                      <span data-testid="scans-last-scanned">
-                        {scansQuery.data.lastScannedAt
-                          ? formatTimestamp(scansQuery.data.lastScannedAt)
-                          : D.scans.never}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className={coreStyles.scansBreakdownGrid}>
-                    <div className={coreStyles.breakdownCard} data-testid="scans-device-breakdown">
-                      <div className={coreStyles.breakdownTitle}>By device</div>
-                      <ul className={coreStyles.breakdownList}>
-                        <li className={coreStyles.breakdownItem}>
-                          <span>Mobile</span>
-                          <strong data-testid="scans-device-mobile">
-                            {scansQuery.data.byDevice?.Mobile ?? 0}
-                          </strong>
-                        </li>
-                        <li className={coreStyles.breakdownItem}>
-                          <span>Tablet</span>
-                          <strong data-testid="scans-device-tablet">
-                            {scansQuery.data.byDevice?.Tablet ?? 0}
-                          </strong>
-                        </li>
-                        <li className={coreStyles.breakdownItem}>
-                          <span>Desktop</span>
-                          <strong data-testid="scans-device-desktop">
-                            {scansQuery.data.byDevice?.Desktop ?? 0}
-                          </strong>
-                        </li>
-                        <li className={coreStyles.breakdownItem}>
-                          <span>Unknown</span>
-                          <strong data-testid="scans-device-unknown">
-                            {scansQuery.data.byDevice?.Unknown ?? 0}
-                          </strong>
-                        </li>
-                      </ul>
-                    </div>
-
-                    <div className={coreStyles.breakdownCard} data-testid="scans-source-breakdown">
-                      <div className={coreStyles.breakdownTitle}>By source</div>
-                      <ul className={coreStyles.breakdownList}>
-                        <li className={coreStyles.breakdownItem}>
-                          <span>Buyer</span>
-                          <strong data-testid="scans-source-buyer">
-                            {scansQuery.data.bySource?.buyer ?? 0}
-                          </strong>
-                        </li>
-                        <li className={coreStyles.breakdownItem}>
-                          <span>Factory</span>
-                          <strong data-testid="scans-source-factory">
-                            {scansQuery.data.bySource?.factory ?? 0}
-                          </strong>
-                        </li>
-                        <li className={coreStyles.breakdownItem}>
-                          <span>QA</span>
-                          <strong data-testid="scans-source-qa">
-                            {scansQuery.data.bySource?.QA ?? 0}
-                          </strong>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </section>
-            <section className={coreStyles.sectionCard} data-testid="batch-note-section">
-              <div className={coreStyles.sectionHeader}>
-                <div>
-                  <h2 className={coreStyles.sectionTitle}>{D.note.heading}</h2>
-                  <p className={coreStyles.sectionSubtitle}>
-                    {D.note.current} <strong>{batch.traceabilityNote || D.note.none}</strong>
-                  </p>
-                </div>
-                <FileText size={18} aria-hidden="true" />
-              </div>
-
-              {canEditBatchNote(user) && !batch.deleted ? (
-                <form onSubmit={handleNoteSubmit} className={coreStyles.pageStack} noValidate>
-                  <Field label={D.note.label} hint={D.note.hint} error={noteError ?? undefined}>
-                    <Textarea
-                      value={noteInput}
-                      onChange={(e) => {
-                        setNoteInput(e.target.value);
-                        if (noteError) setNoteError(null);
-                      }}
-                      placeholder={D.note.placeholder}
-                      disabled={noteMutation.isPending}
-                      data-testid="batch-note-input"
-                    />
-                  </Field>
+              {/* Wave 5: one inspection card. The latest verdict on top, then who is assigned, then every inspection */}
+              <section className={coreStyles.sectionCard} data-testid="batch-inspections-section">
+                <div className={coreStyles.sectionHeader}>
                   <div>
-                    <Button
-                      type="submit"
+                    <h2 className={coreStyles.sectionTitle}>{D.inspections.heading}</h2>
+                    <p className={coreStyles.sectionSubtitle}>{D.inspections.subtitle}</p>
+                  </div>
+                  {mayRecordInspection ? (
+                    <ButtonLink
+                      to={`/inspections?inspect=${encodeURIComponent(batch.id ?? '')}`}
                       variant="secondary"
                       size="sm"
-                      isLoading={noteMutation.isPending}
-                      disabled={noteMutation.isPending}
-                      data-testid="save-batch-note-btn"
+                      leftIcon={<ClipboardCheck size={15} aria-hidden="true" />}
+                      data-testid="record-inspection-link"
                     >
-                      {D.note.save}
-                    </Button>
-                  </div>
-                </form>
-              ) : null}
+                      {D.inspections.record}
+                    </ButtonLink>
+                  ) : null}
+                </div>
 
-              {batch.noteHistory && batch.noteHistory.length > 0 ? (
-                <ul className={coreStyles.timelineList} data-testid="batch-note-history">
-                  {batch.noteHistory.map((entry, idx) => (
-                    <li key={`${entry.editedAt ?? idx}-${idx}`} className={coreStyles.timelineItem}>
-                      <div className={coreStyles.timelineHeader}>
-                        <strong>{entry.editedBy}</strong>
-                        <span>{formatTimestamp(entry.editedAt)}</span>
-                      </div>
-                      <div>{entry.note}</div>
-                    </li>
-                  ))}
-                </ul>
+                <div className={styles.latestVerdict} data-testid="batch-quality-snapshot">
+                  <span className={coreStyles.metaLabel}>{D.quality.heading}</span>
+                  {batch.qualityCheck?.status ? (
+                    <span className={styles.latestVerdictLine}>
+                      <StatusBadge status={batch.qualityCheck.status as StatusBadgeValue} />
+                      <span>
+                        {D.quality.summary(
+                          batch.qualityCheck.rating ?? 0,
+                          batch.qualityCheck.inspectorName ?? EMPTY_VALUE,
+                          formatTimestamp(batch.qualityCheck.inspectedAt)
+                        )}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className={coreStyles.sectionSubtitle}>{D.quality.none}</span>
+                  )}
+                </div>
+
+                <InspectorAssignment batch={batch} />
+
+                {!allowBatchInspections ? (
+                  <p className={coreStyles.sectionSubtitle} data-testid="inspections-role-restricted-msg">
+                    {D.inspections.restricted}
+                  </p>
+                ) : inspectionsQuery.isPending ? (
+                  <Skeleton label={D.inspections.loading} />
+                ) : inspectionsQuery.isError ? (
+                  <ErrorState
+                    title={D.inspections.errorTitle}
+                    description={inspectionsQuery.error instanceof Error ? inspectionsQuery.error.message : undefined}
+                    onRetry={() => void inspectionsQuery.refetch()}
+                  />
+                ) : !inspectionsQuery.data || inspectionsQuery.data.length === 0 ? (
+                  <p className={coreStyles.sectionSubtitle} data-testid="batch-inspections-empty">
+                    {D.inspections.empty}
+                  </p>
+                ) : (
+                  <ul className={coreStyles.timelineList} data-testid="batch-inspections-list">
+                    {inspectionsQuery.data.map((insp) => (
+                      <li key={insp.id} className={coreStyles.timelineItem}>
+                        <div className={coreStyles.itemCardHeader}>
+                          <div className={coreStyles.inlineRow}>
+                            {insp.status ? <StatusBadge status={insp.status as StatusBadgeValue} /> : null}
+                            <span>{D.inspections.rating(insp.rating ?? 0)}</span>
+                            {insp.isLatest ? <span className={coreStyles.metaLabel}>{D.inspections.latest}</span> : null}
+                          </div>
+                          <span className={coreStyles.metaLabel}>{formatTimestamp(insp.createdAt)}</span>
+                        </div>
+                        <div className={coreStyles.metaLabel}>
+                          {D.inspections.by(insp.inspectedBy?.name ?? insp.inspectedBy?.username ?? EMPTY_VALUE)}
+                        </div>
+                        {insp.findings ? (
+                          <div>
+                            <strong>{D.inspections.findings}</strong> {insp.findings}
+                          </div>
+                        ) : null}
+                        {insp.recommendation ? (
+                          <div>
+                            <strong>{D.inspections.recommendation}</strong> {insp.recommendation}
+                          </div>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              {batch.id && canViewShopperReports(user) ? <ShopperReportsSection batchId={batch.id} /> : null}
+
+              {batch.dispatchHistory && batch.dispatchHistory.length > 0 ? (
+                <section className={coreStyles.sectionCard} data-testid="batch-dispatch-history-section">
+                  <div className={coreStyles.sectionHeader}>
+                    <div>
+                      <h2 className={coreStyles.sectionTitle}>{D.dispatches.heading}</h2>
+                      <p className={coreStyles.sectionSubtitle}>{D.dispatches.subtitle}</p>
+                    </div>
+                  </div>
+                  <ul className={coreStyles.timelineList} data-testid="batch-dispatch-history-list">
+                    {batch.dispatchHistory.map((d, idx) => (
+                      <li key={`${d.dispatchedAt ?? idx}-${idx}`} className={coreStyles.timelineItem}>
+                        <div className={coreStyles.timelineHeader}>
+                          <strong>
+                            {d.buyerName}
+                            {d.quantity ? ` (${D.quantity(d.quantity, batch.unit)})` : ''}
+                          </strong>
+                          <span>{D.dispatches.shippedOn(formatBusinessDate(d.dispatchDate))}</span>
+                        </div>
+                        <div className={coreStyles.timelineHeader}>
+                          <span>{D.dispatches.by(d.dispatchedBy ?? '')}</span>
+                          <span>{D.dispatches.recorded(formatTimestamp(d.dispatchedAt))}</span>
+                        </div>
+                        {d.outOfOrder ? (
+                          <div className={coreStyles.metaValue}>
+                            <strong>{D.dispatches.override}</strong> {d.overrideReason}
+                          </div>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ) : (
-                <p className={coreStyles.sectionSubtitle}>No note edits recorded yet.</p>
+                <EmptySection
+                  title={D.dispatches.heading}
+                  message={D.dispatches.empty}
+                  testId="batch-dispatch-history-section"
+                />
               )}
-            </section>
+
+              {batch.id && canViewLotFamily(user) ? <LotFamilySection batchId={batch.id} /> : null}
+
+              {batch.id ? (
+                <section className={coreStyles.sectionCard} data-testid="batch-comments-section">
+                  <div className={coreStyles.sectionHeader}>
+                    <div>
+                      <h2 className={coreStyles.sectionTitle}>{D.comments.heading}</h2>
+                      <p className={coreStyles.sectionSubtitle}>{D.comments.subtitle}</p>
+                    </div>
+                  </div>
+                  <RecordComments refType="batch" refId={batch.id} />
+                </section>
+              ) : null}
+            </div>
+
+            <div className={styles.detailSide}>
+              <section className={coreStyles.sectionCard} data-testid="batch-overview-section">
+                <div className={coreStyles.sectionHeader}>
+                  <div>
+                    <h2 className={coreStyles.sectionTitle}>{D.details.heading}</h2>
+                    <p className={coreStyles.sectionSubtitle}>{D.details.subtitle}</p>
+                  </div>
+                </div>
+                <div className={coreStyles.detailGrid}>
+                  <div className={coreStyles.metaItem}>
+                    <span className={coreStyles.metaLabel}>{D.details.code}</span>
+                    <span className={coreStyles.monoCode} data-testid="detail-batch-code">
+                      {batch.batchCode}
+                    </span>
+                  </div>
+                  <div className={coreStyles.metaItem}>
+                    <span className={coreStyles.metaLabel}>{D.details.product}</span>
+                    <span className={coreStyles.metaValue}>
+                      {batch.productName} ({batch.sku})
+                    </span>
+                  </div>
+                  <div className={coreStyles.metaItem}>
+                    <span className={coreStyles.metaLabel}>{D.details.packDate}</span>
+                    <span className={coreStyles.metaValue} data-testid="detail-pack-date">
+                      {formatBusinessDate(batch.packDate)}
+                    </span>
+                  </div>
+                  <div className={coreStyles.metaItem}>
+                    <span className={coreStyles.metaLabel}>{D.details.expiryDate}</span>
+                    <span className={coreStyles.metaValue} data-testid="detail-expiry-date">
+                      {formatBusinessDate(batch.expiryDate)}
+                    </span>
+                  </div>
+                  <div className={coreStyles.metaItem}>
+                    <span className={coreStyles.metaLabel}>{D.details.timeLeft}</span>
+                    <span className={coreStyles.metaValue} data-testid="detail-days-until-expiry">
+                      {batch.status === 'EXCEPTION'
+                        ? D.details.timeLeftException
+                        : expiryInWords(batch.daysUntilExpiry, batch.status)}
+                    </span>
+                  </div>
+                  <div className={coreStyles.metaItem}>
+                    <span className={coreStyles.metaLabel}>{D.details.quantity}</span>
+                    <span className={coreStyles.metaValue} data-testid="detail-quantity">
+                      {D.details.quantityYield(batch.quantityProduced, batch.unit, batch.yieldPercent)}
+                    </span>
+                  </div>
+                  <div className={coreStyles.metaItem}>
+                    <span className={coreStyles.metaLabel}>{D.details.lot}</span>
+                    <span className={coreStyles.monoCode} data-testid="detail-lot-code">
+                      {batch.sourceLotCode}
+                    </span>
+                  </div>
+                  <div className={coreStyles.metaItem}>
+                    <span className={coreStyles.metaLabel}>{D.details.origin}</span>
+                    <span className={coreStyles.metaValue} data-testid="detail-farmer-village">
+                      {batch.farmerName}, {batch.village}
+                    </span>
+                  </div>
+                  {batch.buyerName ? (
+                    <div className={coreStyles.metaItem}>
+                      <span className={coreStyles.metaLabel}>
+                        {batch.lifecycleState === 'DISPATCHED' ? D.details.dispatchedTo : D.details.lastShipmentTo}
+                      </span>
+                      <span className={coreStyles.metaValue} data-testid="detail-buyer-name">
+                        {batch.buyerName} ({formatBusinessDate(batch.dispatchDate)})
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+
+              <section className={coreStyles.sectionCard} data-testid="batch-qr-section">
+                <div className={coreStyles.sectionHeader}>
+                  <div>
+                    <h2 className={coreStyles.sectionTitle}>{D.qr.heading}</h2>
+                    <p className={coreStyles.sectionSubtitle}>{D.qr.subtitle}</p>
+                  </div>
+                </div>
+
+                {qrQuery.isPending ? (
+                  <Skeleton label={D.qr.loading} />
+                ) : qrQuery.isError || !qrQuery.data ? (
+                  <ErrorState
+                    title={D.qr.errorTitle}
+                    description={qrQuery.error instanceof Error ? qrQuery.error.message : undefined}
+                    onRetry={() => void qrQuery.refetch()}
+                  />
+                ) : (
+                  <div className={coreStyles.qrContainer}>
+                    <img
+                      src={qrQuery.data.qrCodeDataUrl}
+                      alt={D.qr.alt(batch.batchCode ?? '')}
+                      className={coreStyles.qrImage}
+                      data-testid="batch-qr-image"
+                    />
+                    <div className={coreStyles.qrUrlBox} data-testid="qr-absolute-url">
+                      {qrQuery.data.qrAbsoluteUrl}
+                    </div>
+                    <div className={coreStyles.filterActionGroup}>
+                      <Button variant="secondary" size="sm" leftIcon={<Copy size={15} />} onClick={handleCopyQrUrl} data-testid="copy-qr-url-btn">
+                        {D.qr.copy}
+                      </Button>
+                      <Button variant="secondary" size="sm" leftIcon={<Download size={15} />} onClick={handleDownloadQr} data-testid="download-qr-btn">
+                        {D.qr.download}
+                      </Button>
+                      <a
+                        href={qrQuery.data.qrAbsoluteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.inlineLink}
+                        data-testid="open-public-trace-link"
+                      >
+                        <ExternalLink size={15} aria-hidden="true" /> {D.qr.open}
+                      </a>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {scansQuery.isPending || scansQuery.isError || (scansQuery.data?.total ?? 0) > 0 ? (
+                <section className={coreStyles.sectionCard} data-testid="batch-scans-section">
+                  <div className={coreStyles.sectionHeader}>
+                    <div>
+                      <h2 className={coreStyles.sectionTitle}>{D.scans.heading}</h2>
+                      <p className={coreStyles.sectionSubtitle}>{D.scans.subtitle}</p>
+                    </div>
+                  </div>
+                  {scansQuery.isPending ? (
+                    <Skeleton label={D.scans.loading} />
+                  ) : scansQuery.isError ? (
+                    <ErrorState
+                      title={D.scans.errorTitle}
+                      description={scansQuery.error instanceof Error ? scansQuery.error.message : undefined}
+                      onRetry={() => void scansQuery.refetch()}
+                    />
+                  ) : scansQuery.data ? (
+                  <div className={coreStyles.scansContainer} data-testid="scans-data-container">
+                    <div className={coreStyles.scansOverview}>
+                      <div>
+                        <span className={coreStyles.metaLabel}>{D.scans.total} </span>
+                        <strong className={coreStyles.metricValue} data-testid="scans-total">
+                          {scansQuery.data.total}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className={coreStyles.metaLabel}>{D.scans.last} </span>
+                        <span data-testid="scans-last-scanned">
+                          {scansQuery.data.lastScannedAt
+                            ? formatTimestamp(scansQuery.data.lastScannedAt)
+                            : D.scans.never}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className={coreStyles.scansBreakdownGrid}>
+                      <div className={coreStyles.breakdownCard} data-testid="scans-device-breakdown">
+                        <div className={coreStyles.breakdownTitle}>{D.scans.byDevice}</div>
+                        <ul className={coreStyles.breakdownList}>
+                          <li className={coreStyles.breakdownItem}>
+                            <span>{D.scans.devices.mobile}</span>
+                            <strong data-testid="scans-device-mobile">
+                              {scansQuery.data.byDevice?.Mobile ?? 0}
+                            </strong>
+                          </li>
+                          <li className={coreStyles.breakdownItem}>
+                            <span>{D.scans.devices.tablet}</span>
+                            <strong data-testid="scans-device-tablet">
+                              {scansQuery.data.byDevice?.Tablet ?? 0}
+                            </strong>
+                          </li>
+                          <li className={coreStyles.breakdownItem}>
+                            <span>{D.scans.devices.desktop}</span>
+                            <strong data-testid="scans-device-desktop">
+                              {scansQuery.data.byDevice?.Desktop ?? 0}
+                            </strong>
+                          </li>
+                          <li className={coreStyles.breakdownItem}>
+                            <span>{D.scans.devices.unknown}</span>
+                            <strong data-testid="scans-device-unknown">
+                              {scansQuery.data.byDevice?.Unknown ?? 0}
+                            </strong>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div className={coreStyles.breakdownCard} data-testid="scans-source-breakdown">
+                        <div className={coreStyles.breakdownTitle}>{D.scans.bySource}</div>
+                        <ul className={coreStyles.breakdownList}>
+                          <li className={coreStyles.breakdownItem}>
+                            <span>{D.scans.sources.buyer}</span>
+                            <strong data-testid="scans-source-buyer">
+                              {scansQuery.data.bySource?.buyer ?? 0}
+                            </strong>
+                          </li>
+                          <li className={coreStyles.breakdownItem}>
+                            <span>{D.scans.sources.factory}</span>
+                            <strong data-testid="scans-source-factory">
+                              {scansQuery.data.bySource?.factory ?? 0}
+                            </strong>
+                          </li>
+                          <li className={coreStyles.breakdownItem}>
+                            <span>{D.scans.sources.qa}</span>
+                            <strong data-testid="scans-source-qa">
+                              {scansQuery.data.bySource?.QA ?? 0}
+                            </strong>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                  ) : null}
+                </section>
+              ) : (
+                <EmptySection
+                  title={D.scans.heading}
+                  message={D.scans.empty}
+                  testId="batch-scans-section"
+                  messageTestId="scans-empty-state"
+                />
+              )}
+
+              <section className={coreStyles.sectionCard} data-testid="batch-note-section">
+                <div className={coreStyles.sectionHeader}>
+                  <div>
+                    <h2 className={coreStyles.sectionTitle}>{D.note.heading}</h2>
+                    <p className={coreStyles.sectionSubtitle}>{D.note.subtitle}</p>
+                  </div>
+                  <FileText size={18} aria-hidden="true" />
+                </div>
+
+                <div className={styles.notePreview} data-testid="batch-note-preview">
+                  <span className={coreStyles.metaLabel}>{D.note.previewLabel}</span>
+                  {batch.traceabilityNote ? (
+                    <p className={styles.notePreviewText}>{batch.traceabilityNote}</p>
+                  ) : (
+                    <p className={coreStyles.sectionSubtitle}>{D.note.none}</p>
+                  )}
+                </div>
+
+                {canEditBatchNote(user) && !batch.deleted ? (
+                  <form onSubmit={handleNoteSubmit} className={coreStyles.pageStack} noValidate>
+                    <Field label={D.note.label} hint={D.note.hint} error={noteError ?? undefined}>
+                      <Textarea
+                        value={noteInput}
+                        onChange={(e) => {
+                          setNoteInput(e.target.value);
+                          if (noteError) setNoteError(null);
+                        }}
+                        placeholder={D.note.placeholder}
+                        disabled={noteMutation.isPending}
+                        data-testid="batch-note-input"
+                      />
+                    </Field>
+                    <div>
+                      <Button
+                        type="submit"
+                        variant="secondary"
+                        size="sm"
+                        isLoading={noteMutation.isPending}
+                        disabled={noteMutation.isPending}
+                        data-testid="save-batch-note-btn"
+                      >
+                        {D.note.save}
+                      </Button>
+                    </div>
+                  </form>
+                ) : null}
+
+                {batch.noteHistory && batch.noteHistory.length > 0 ? (
+                  <ul className={coreStyles.timelineList} data-testid="batch-note-history">
+                    {batch.noteHistory.map((entry, idx) => (
+                      <li key={`${entry.editedAt ?? idx}-${idx}`} className={coreStyles.timelineItem}>
+                        <div className={coreStyles.timelineHeader}>
+                          <strong>{entry.editedBy}</strong>
+                          <span>{formatTimestamp(entry.editedAt)}</span>
+                        </div>
+                        <div>{entry.note}</div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </section>
             </div>
           </div>
 

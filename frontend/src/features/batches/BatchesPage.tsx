@@ -154,16 +154,14 @@ export function BatchesPage({ openCreateInitially = false }: { openCreateInitial
       )
     },
     {
+      // Wave 5: status and shelf life share one column, so Product gets the width
       key: 'status',
-      header: S.columns.status,
-      nowrap: true,
-      render: (row) => (row.status ? <StatusBadge status={row.status} /> : <span className={styles.muted}>-</span>)
-    },
-    {
-      key: 'shelf',
-      header: S.columns.shelfLife,
+      header: S.columns.statusAndShelfLife,
       render: (row) => (
-        <ShelfLifeRail packDate={row.packDate} expiryDate={row.expiryDate} daysUntilExpiry={row.daysUntilExpiry} status={row.status} />
+        <div className={styles.statusCell}>
+          {row.status ? <StatusBadge status={row.status} /> : null}
+          <ShelfLifeRail packDate={row.packDate} expiryDate={row.expiryDate} daysUntilExpiry={row.daysUntilExpiry} status={row.status} />
+        </div>
       )
     },
     {

@@ -66,7 +66,7 @@ describe('LotFamilySection', () => {
   it('explains a batch with no source lot code', async () => {
     vi.spyOn(Endpoints, 'fetchLotFamily').mockResolvedValue({ sourceLotCode: '', batches: [], shipments: [] });
     renderSection();
-    expect(await screen.findByText('No source lot recorded')).toBeInTheDocument();
+    expect(await screen.findByText(/No source lot recorded/)).toBeInTheDocument();
     expect(screen.queryByTestId('lot-totals')).not.toBeInTheDocument();
   });
 });

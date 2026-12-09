@@ -22,7 +22,7 @@ export const INSPECTION_STRINGS = {
     rating: 'Rating',
     inspector: 'Inspector',
     recorded: 'Recorded',
-    action: 'Record'
+    action: 'Details'
   },
   rating: (n: number | undefined) => `${n ?? 0} of 5`,
   view: 'View',
