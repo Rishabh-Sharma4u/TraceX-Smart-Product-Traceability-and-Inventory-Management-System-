@@ -1,3 +1,4 @@
+import { formatQuantity } from '../lib/format';
 /** Dispatch queue and dispatch dialog copy (redesign R5, DESIGN.md §5 and §6.6). */
 export const FEFO_STRINGS = {
   title: 'Dispatch queue',
@@ -24,9 +25,9 @@ export const FEFO_STRINGS = {
     quality: 'Quality',
     action: 'Dispatch'
   },
-  /** Stock left on a batch; after a partial dispatch it reads "80 of 120 Units". */
+  /** Stock left on a batch; after a partial dispatch it reads "80 of 120 units". */
   stock: (remaining: number, produced: number, unit: string | undefined) =>
-    remaining < produced ? `${remaining} of ${produced} ${unit ?? ''}`.trim() : `${produced} ${unit ?? ''}`.trim(),
+    remaining < produced ? `${remaining} of ${formatQuantity(produced, unit)}` : formatQuantity(produced, unit),
   orderLabel: (rank: number) => `Position ${rank} in the queue`,
   nextForProduct: 'Next for this product',
   notInspected: 'Not inspected',
@@ -61,7 +62,7 @@ export const FEFO_STRINGS = {
     buyerRequired: 'Enter the buyer.',
     quantity: 'Quantity to ship',
     quantityHint: (remaining: number, unit: string) =>
-      `${remaining} ${unit} in stock. Ship less to keep the rest in the queue.`,
+      `${formatQuantity(remaining, unit)} in stock. Ship less to keep the rest in the queue.`,
     quantityInvalid: (remaining: number) => `Enter a whole number from 1 to ${remaining}.`,
     date: 'Dispatch date',
     dateHint: 'Leave blank to use today.',
@@ -90,7 +91,7 @@ export const FEFO_STRINGS = {
     successBody: (code: string, buyer: string) => `${code} dispatched to ${buyer}.`,
     partialTitle: 'Part of the batch dispatched',
     partialBody: (qty: number, unit: string, code: string, buyer: string, left: number) =>
-      `${qty} ${unit} of ${code} dispatched to ${buyer}. ${left} ${unit} stay in the queue.`,
+      `${formatQuantity(qty, unit)} of ${code} dispatched to ${buyer}. ${formatQuantity(left, unit)} ${left === 1 ? 'stays' : 'stay'} in the queue.`,
     warningTitle: 'Batch dispatched with a quality note'
   },
   blocked: {

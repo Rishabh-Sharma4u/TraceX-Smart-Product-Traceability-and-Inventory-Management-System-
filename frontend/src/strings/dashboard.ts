@@ -1,3 +1,4 @@
+import { formatQuantity } from '../lib/format';
 /** Dashboard copy (DESIGN.md §5, §6.2). The page answers: what needs action today, and what ships next. */
 export const DASHBOARD_STRINGS = {
   title: 'Today',
@@ -23,7 +24,7 @@ export const DASHBOARD_STRINGS = {
   nextSubtitle: 'The five batches the dispatch queue will ship first.',
   nextEmpty: 'Nothing to dispatch. All active batches are expired or already shipped.',
   openQueueShort: 'Open queue',
-  quantity: (qty: number | undefined, unit: string | undefined) => `${qty ?? 0} ${unit ?? ''}`.trim(),
+  quantity: (qty: number | undefined, unit: string | undefined) => formatQuantity(qty, unit),
   inspectionsHeading: 'Latest inspections',
   inspectionsSubtitle: 'Verdict of the latest inspection on each batch.',
   openInspections: 'Open inspections',

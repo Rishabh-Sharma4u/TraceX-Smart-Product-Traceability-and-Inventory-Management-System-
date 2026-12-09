@@ -51,7 +51,7 @@ import {
   toErrorReportCsv,
   type CsvRowObject
 } from './csvParser';
-import { EMPTY_VALUE } from '../../lib/format';
+import { EMPTY_VALUE, formatQuantity } from '../../lib/format';
 import { IMPORT_STRINGS as S } from '../../strings/import';
 
 const VERDICT_ORDER: Record<string, number> = { error: 0, skip: 1, insert: 2 };
@@ -933,7 +933,7 @@ export function ImportPage() {
                     <td>{pRow.village ?? EMPTY_VALUE}</td>
                     <td>
                       {pRow.quantityProduced !== null && pRow.quantityProduced !== undefined
-                        ? `${pRow.quantityProduced} ${pRow.unit ?? ''}`
+                        ? formatQuantity(pRow.quantityProduced, pRow.unit)
                         : EMPTY_VALUE}
                     </td>
                     <td>

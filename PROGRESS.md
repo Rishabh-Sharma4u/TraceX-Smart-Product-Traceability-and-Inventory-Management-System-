@@ -507,6 +507,16 @@ The strict UI and UX audit of 8 December 2026 scored TraceX 6 out of 10 and list
 - Sign in accepts an email address as well as a username. An email shared by more than one account, a deleted account or a wrong password all give the same "Incorrect email, username or password". The activation email now states the username.
 - Checks: backend `931` tests, `0` failures (MongoDB 7); frontend `185` unit tests in `31` files; lint, typecheck, check:banned, check:contrast, check:api-drift and check:permissions-drift pass; production build passes.
 
+#### Wave 2: shared foundations (2026-12-09)
+
+- Every page sets its browser tab title ("Batches · TraceX", the batch code on a batch page, the product name on the QR page) through `usePageTitle`, called by `PageHeader` and `AuthLayout`. Before, every tab read the same.
+- One error catalogue (`src/strings/errors.ts`): server summaries such as "Validation failed" and field rules such as "must not be blank" or "size must be between 0 and 200" are turned into plain sentences, and "Request failed with status 500" is gone. `check:banned` rule 17 fails the build if raw server wording or jargon (provenance, atomic, cryptographic, deprecated) is put on screen.
+- Dates read "8 Jan 2027" and "8 Jan 2027, 6:14 pm" everywhere (Indian English). Time to expiry reads "3 days left", "Expires today" or "Expired 5 days ago" instead of "-5 days".
+- Units read kg, units and litres; stored values are unchanged.
+- Sentence case for sign-in, access request, reset password, profile and legal page labels. The batch page labels moved into `strings/batchDetail.ts`, and its note section is now "Note shown to shoppers" with a hint to keep internal details in Comments.
+- The old `/trace/:code` page talks to shoppers in plain words and links to the home page instead of staff sign-in.
+- Checks: frontend `194` unit tests in `34` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes. No backend change.
+
 ---
 
 ## UI/UX Redesign

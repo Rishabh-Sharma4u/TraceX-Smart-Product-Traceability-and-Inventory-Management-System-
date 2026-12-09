@@ -54,7 +54,7 @@ describe('LotFamilySection', () => {
     renderSection();
     const shipments = await screen.findByRole('table', { name: 'Shipments from the same source lot' });
     expect(within(shipments).getByText('Shree Stores')).toBeInTheDocument();
-    expect(within(shipments).getByText('120 Kg')).toBeInTheDocument();
+    expect(within(shipments).getByText('120 kg')).toBeInTheDocument();
   });
 
   it('says so when nothing has shipped yet', async () => {

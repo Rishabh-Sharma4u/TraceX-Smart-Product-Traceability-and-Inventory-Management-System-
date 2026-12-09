@@ -63,7 +63,7 @@ import { isOnHold } from '../../components/ui/statusMap';
 import { FEFO_STRINGS } from '../../strings/fefo';
 import { formatBusinessDate, formatTimestamp } from '../../lib/dates';
 import { DispatchDialog } from './DispatchDialog';
-import { EMPTY_VALUE, formatDays } from '../../lib/format';
+import { EMPTY_VALUE, formatUnit } from '../../lib/format';
 import { RecordComments } from '../messages/RecordComments';
 import { ShopperReportsSection } from './ShopperReportsSection';
 import { LotFamilySection } from './LotFamilySection';
@@ -71,7 +71,7 @@ import { StartRecallDialog } from '../recalls/StartRecallDialog';
 import { RECALL_STRINGS } from '../../strings/recalls';
 import { InspectorAssignment } from './InspectorAssignment';
 import { DETAIL_STRINGS as D } from '../../strings/batchDetail';
-import { STATUS_STRINGS } from '../../strings/status';
+import { STATUS_STRINGS, expiryInWords } from '../../strings/status';
 
 const UNIT_OPTIONS = ['Kg', 'Units', 'Liters'] as const;
 
@@ -197,7 +197,7 @@ export function BatchDetailPage() {
         const fieldMsg = err.fieldErrors.find((fe) => fe.field === 'note')?.message;
         setNoteError(fieldMsg ?? err.message);
       } else {
-        setNoteError(err instanceof Error ? err.message : 'Unable to update note.');
+        setNoteError(err instanceof Error ? err.message : D.note.failed);
       }
     }
   });
@@ -392,7 +392,7 @@ export function BatchDetailPage() {
     e.preventDefault();
     if (noteMutation.isPending) return;
     if (!noteInput.trim()) {
-      setNoteError('Traceability note cannot be empty.');
+      setNoteError(D.note.empty);
       return;
     }
     setNoteError(null);
@@ -703,51 +703,51 @@ export function BatchDetailPage() {
 
             <div className={coreStyles.detailGrid}>
               <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>Batch code</span>
+                <span className={coreStyles.metaLabel}>{D.details.code}</span>
                 <span className={coreStyles.monoCode} data-testid="detail-batch-code">
                   {batch.batchCode}
                 </span>
               </div>
               <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>Product & SKU</span>
+                <span className={coreStyles.metaLabel}>{D.details.product}</span>
                 <span className={coreStyles.metaValue}>
                   {batch.productName} ({batch.sku})
                 </span>
               </div>
               <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>Pack date</span>
+                <span className={coreStyles.metaLabel}>{D.details.packDate}</span>
                 <span className={coreStyles.metaValue} data-testid="detail-pack-date">
                   {formatBusinessDate(batch.packDate)}
                 </span>
               </div>
               <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>Expiry date</span>
+                <span className={coreStyles.metaLabel}>{D.details.expiryDate}</span>
                 <span className={coreStyles.metaValue} data-testid="detail-expiry-date">
                   {formatBusinessDate(batch.expiryDate)}
                 </span>
               </div>
               <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>Days until expiry</span>
+                <span className={coreStyles.metaLabel}>{D.details.timeLeft}</span>
                 <span className={coreStyles.metaValue} data-testid="detail-days-until-expiry">
                   {batch.status === 'EXCEPTION'
-                    ? 'Exception'
-                    : formatDays(batch.daysUntilExpiry, ' days')}
+                    ? D.details.timeLeftException
+                    : expiryInWords(batch.daysUntilExpiry, batch.status)}
                 </span>
               </div>
               <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>Quantity & Yield</span>
+                <span className={coreStyles.metaLabel}>{D.details.quantity}</span>
                 <span className={coreStyles.metaValue} data-testid="detail-quantity">
-                  {batch.quantityProduced} {batch.unit} ({batch.yieldPercent}% yield)
+                  {D.details.quantityYield(batch.quantityProduced, batch.unit, batch.yieldPercent)}
                 </span>
               </div>
               <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>Source lot code</span>
+                <span className={coreStyles.metaLabel}>{D.details.lot}</span>
                 <span className={coreStyles.monoCode} data-testid="detail-lot-code">
                   {batch.sourceLotCode}
                 </span>
               </div>
               <div className={coreStyles.metaItem}>
-                <span className={coreStyles.metaLabel}>Farmer & Village</span>
+                <span className={coreStyles.metaLabel}>{D.details.origin}</span>
                 <span className={coreStyles.metaValue} data-testid="detail-farmer-village">
                   {batch.farmerName}, {batch.village}
                 </span>
@@ -755,7 +755,7 @@ export function BatchDetailPage() {
               {batch.buyerName ? (
                 <div className={coreStyles.metaItem}>
                   <span className={coreStyles.metaLabel}>
-                    {batch.lifecycleState === 'DISPATCHED' ? 'Dispatched to' : 'Last shipment to'}
+                    {batch.lifecycleState === 'DISPATCHED' ? D.details.dispatchedTo : D.details.lastShipmentTo}
                   </span>
                   <span className={coreStyles.metaValue} data-testid="detail-buyer-name">
                     {batch.buyerName} ({formatBusinessDate(batch.dispatchDate)})
@@ -902,17 +902,17 @@ export function BatchDetailPage() {
                 <div className={coreStyles.scansContainer} data-testid="scans-data-container">
                   <div className={coreStyles.scansOverview}>
                     <div>
-                      <span className={coreStyles.metaLabel}>Total Scans: </span>
+                      <span className={coreStyles.metaLabel}>{D.scans.total} </span>
                       <strong className={coreStyles.metricValue} data-testid="scans-total">
                         {scansQuery.data.total}
                       </strong>
                     </div>
                     <div>
-                      <span className={coreStyles.metaLabel}>Last Scanned: </span>
+                      <span className={coreStyles.metaLabel}>{D.scans.last} </span>
                       <span data-testid="scans-last-scanned">
                         {scansQuery.data.lastScannedAt
                           ? formatTimestamp(scansQuery.data.lastScannedAt)
-                          : 'Never'}
+                          : D.scans.never}
                       </span>
                     </div>
                   </div>
@@ -980,7 +980,7 @@ export function BatchDetailPage() {
                 <div>
                   <h2 className={coreStyles.sectionTitle}>{D.note.heading}</h2>
                   <p className={coreStyles.sectionSubtitle}>
-                    Current note: <strong>{batch.traceabilityNote || 'None'}</strong>
+                    {D.note.current} <strong>{batch.traceabilityNote || D.note.none}</strong>
                   </p>
                 </div>
                 <FileText size={18} aria-hidden="true" />
@@ -988,17 +988,14 @@ export function BatchDetailPage() {
 
               {canEditBatchNote(user) && !batch.deleted ? (
                 <form onSubmit={handleNoteSubmit} className={coreStyles.pageStack} noValidate>
-                  <Field
-                    label="Add / Update Traceability Note"
-                    error={noteError ?? undefined}
-                  >
+                  <Field label={D.note.label} hint={D.note.hint} error={noteError ?? undefined}>
                     <Textarea
                       value={noteInput}
                       onChange={(e) => {
                         setNoteInput(e.target.value);
                         if (noteError) setNoteError(null);
                       }}
-                      placeholder="Enter updated traceability note…"
+                      placeholder={D.note.placeholder}
                       disabled={noteMutation.isPending}
                       data-testid="batch-note-input"
                     />
@@ -1012,7 +1009,7 @@ export function BatchDetailPage() {
                       disabled={noteMutation.isPending}
                       data-testid="save-batch-note-btn"
                     >
-                      Save Note
+                      {D.note.save}
                     </Button>
                   </div>
                 </form>
@@ -1186,7 +1183,7 @@ export function BatchDetailPage() {
                   >
                     {UNIT_OPTIONS.map((u) => (
                       <option key={u} value={u}>
-                        {u}
+                        {formatUnit(u)}
                       </option>
                     ))}
                   </Select>

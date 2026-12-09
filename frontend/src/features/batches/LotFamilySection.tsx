@@ -5,7 +5,7 @@ import { fetchLotFamily } from '../../api/endpoints';
 import type { BatchSummaryDto, ShipmentDto } from '../../api/types';
 import { EmptyState, ErrorState, Skeleton, StatusBadge, Table, type TableColumn } from '../../components/ui';
 import { formatBusinessDate } from '../../lib/dates';
-import { EMPTY_VALUE } from '../../lib/format';
+import { EMPTY_VALUE, formatQuantity } from '../../lib/format';
 import { LOT_STRINGS as L } from '../../strings/activity';
 
 /**
@@ -57,7 +57,7 @@ export function LotFamilySection({ batchId }: { batchId: string }) {
       key: 'quantity',
       header: L.columns.quantity,
       numeric: true,
-      render: (row) => <span>{row.quantity !== undefined ? `${row.quantity} ${row.unit ?? ''}`.trim() : EMPTY_VALUE}</span>
+      render: (row) => <span>{row.quantity !== undefined ? formatQuantity(row.quantity, row.unit) : EMPTY_VALUE}</span>
     }
   ];
 

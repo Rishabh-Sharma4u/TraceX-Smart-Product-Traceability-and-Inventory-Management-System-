@@ -83,7 +83,7 @@ export function ForgotPasswordPage() {
               })
             }
           >
-            Continue to Reset Password
+            Continue to reset password
           </Button>
         </>
       ) : (

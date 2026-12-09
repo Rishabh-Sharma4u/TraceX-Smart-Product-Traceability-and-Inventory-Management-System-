@@ -17,6 +17,7 @@ import styles from './home.module.css';
 import { ButtonLink, OfflineBanner, PageBackdrop, SkipLink, StatusBadge, ThemeToggle } from '../../components/ui';
 import { STRINGS } from '../../strings/en';
 import { HOME_STRINGS as H } from '../../strings/home';
+import { usePageTitle } from '../../hooks/usePageTitle';
 
 const STEP_ICONS: Record<(typeof H.how.steps)[number]['id'], ReactNode> = {
   record: <PackagePlus size={20} aria-hidden="true" />,
@@ -64,6 +65,7 @@ function AccessButtons({ onPhoto = false }: { onPhoto?: boolean }) {
  */
 export function HomePage() {
   const year = new Date().getFullYear();
+  usePageTitle(null);
 
   return (
     <div className={styles.homeRoot} data-testid="home-page">

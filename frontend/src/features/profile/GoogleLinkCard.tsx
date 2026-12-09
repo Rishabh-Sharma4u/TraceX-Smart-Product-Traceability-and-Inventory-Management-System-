@@ -68,7 +68,7 @@ export function GoogleLinkCard() {
             onClick={() => unlink.mutate()}
             data-testid="profile-google-unlink-btn"
           >
-            Unlink Google
+            Unlink Google account
           </Button>
         </div>
       ) : (

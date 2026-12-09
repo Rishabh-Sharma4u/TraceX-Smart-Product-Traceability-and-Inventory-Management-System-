@@ -5,6 +5,7 @@ import styles from './AuthLayout.module.css';
 import { OfflineBanner, PageBackdrop, SkipLink, StatusBadge, ThemeToggle } from '../components/ui';
 import { resolveBackdropKeyForPath, type BackdropKey } from '../routes/backdrops';
 import { STRINGS } from '../strings/en';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { AUTH_LAYOUT_STRINGS as A } from '../strings/authLayout';
 
 export interface AuthLayoutProps {
@@ -77,6 +78,7 @@ export function AuthLayout({
 }: AuthLayoutProps) {
   const location = useLocation();
   const resolvedKey = backdropKey ?? resolveBackdropKeyForPath(location.pathname);
+  usePageTitle(title);
 
   const card = (
     <section className={`${styles.authCard} ${wide ? styles.authCardWide : ''}`} aria-labelledby="auth-page-heading">

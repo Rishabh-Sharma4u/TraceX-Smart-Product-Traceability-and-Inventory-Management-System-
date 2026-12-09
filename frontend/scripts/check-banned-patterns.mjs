@@ -248,6 +248,18 @@ export function scanDirectoryForBannedPatterns(baseDir = rootDir) {
           );
         }
       }
+
+      // 17. Server wording and jargon must not reach the screen (UI fix wave 2, error catalogue in src/strings/errors.ts).
+      //     Comment lines are skipped: code comments may say "atomic update".
+      const isCommentLine = /^(\/\/|\/\*|\*)/.test(trimmed);
+      if (!isTestFile && !isCommentLine && /\.(ts|tsx)$/.test(relPath) && relPath !== 'src/strings/errors.ts') {
+        if (/Validation failed|must not be blank|Request failed with status/.test(line)) {
+          violations.push(`${relPath}:${lineNum} - Banned raw server message (map it in src/strings/errors.ts)`);
+        }
+        if (/\b(?:provenance|atomic|cryptographic|deprecated)\b/i.test(line)) {
+          violations.push(`${relPath}:${lineNum} - Banned jargon in user-visible text (say it in plain words)`);
+        }
+      }
     });
   }
 

@@ -261,7 +261,7 @@ test.describe('Phase 6 E2E Verification Suite (Core Feature UI & Checks 6, 8, 9)
     await expect(page.getByTestId('detail-farmer-village')).toHaveText(
       'Kundan Singh Bisht, Ranikhet'
     );
-    await expect(page.getByTestId('batch-overview-section').getByTestId('detail-quantity')).toContainText('195 Kg');
+    await expect(page.getByTestId('batch-overview-section').getByTestId('detail-quantity')).toContainText('195 kg');
   });
 
   test('P6-E2E-03: Quality inspector 422 PASSED-with-fail check, PASSED badge, FAILED quality hold block, and FLAGGED dispatch warning', async ({

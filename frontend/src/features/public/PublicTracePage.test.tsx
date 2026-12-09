@@ -101,8 +101,8 @@ describe('PublicTracePage & LegacyTracePage (Phase 7 Part C & D)', () => {
     expect(screen.getByTestId('trace-product-name')).toHaveTextContent('Organic Forest Honey');
     expect(screen.getByTestId('trace-sku')).toHaveTextContent('OFH-500');
     expect(screen.getByTestId('trace-village')).toHaveTextContent('Lansdowne');
-    expect(screen.getByTestId('trace-pack-date')).toHaveTextContent('Apr 1, 2026');
-    expect(screen.getByTestId('trace-expiry-date')).toHaveTextContent('Oct 10, 2026');
+    expect(screen.getByTestId('trace-pack-date')).toHaveTextContent('1 Apr 2026');
+    expect(screen.getByTestId('trace-expiry-date')).toHaveTextContent('10 Oct 2026');
     expect(screen.getByTestId('trace-quality-section')).toBeInTheDocument();
     expect(screen.getByTestId('trace-quality-rating')).toHaveTextContent('Rated 5 of 5');
     expect(screen.getByTestId('trace-note')).toHaveTextContent('Certified natural wildflower nectar.');
@@ -181,7 +181,7 @@ describe('PublicTracePage & LegacyTracePage (Phase 7 Part C & D)', () => {
     });
     expect(screen.getByTestId('trace-freshness')).toHaveAttribute('data-tone', 'expired');
     expect(screen.getByTestId('trace-freshness-title')).toHaveTextContent('Expired. Do not consume.');
-    expect(screen.getByTestId('trace-expiry-date')).toHaveTextContent('Oct 7, 2026');
+    expect(screen.getByTestId('trace-expiry-date')).toHaveTextContent('7 Oct 2026');
     unmount();
 
     vi.spyOn(Endpoints, 'fetchPublicTrace').mockResolvedValueOnce({
@@ -313,7 +313,7 @@ describe('PublicTracePage & LegacyTracePage (Phase 7 Part C & D)', () => {
 
     expect(screen.getByTestId('legacy-trace-deprecation')).toBeInTheDocument();
     expect(
-      screen.getByText(/Direct batch code lookup URLs have been deprecated/i)
+      screen.getByText(/opens a batch only from the QR code printed on the pack/i)
     ).toBeInTheDocument();
     expect(screen.getByText(/TX-2026-10-001/)).toBeInTheDocument();
 

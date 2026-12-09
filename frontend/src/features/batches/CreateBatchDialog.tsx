@@ -8,6 +8,7 @@ import type { BatchDetailDto } from '../../api/types';
 import { Button, Dialog, Field, Input, Select, Textarea, useToast } from '../../components/ui';
 import { formatBusinessDate, isValidBusinessDate, todayBusinessDate } from '../../lib/dates';
 import { focusFirstInvalid } from '../../lib/forms';
+import { formatUnit } from '../../lib/format';
 import { BATCH_STRINGS } from '../../strings/batches';
 
 const S = BATCH_STRINGS.create;
@@ -292,7 +293,7 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
                 <option value="">{S.unitPlaceholder}</option>
                 {UNIT_OPTIONS.map((u) => (
                   <option key={u} value={u}>
-                    {u}
+                    {formatUnit(u)}
                   </option>
                 ))}
               </Select>

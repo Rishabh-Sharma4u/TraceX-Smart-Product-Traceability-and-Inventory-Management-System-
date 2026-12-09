@@ -32,8 +32,8 @@ describe('src/lib/dates.ts: Business Date & Timestamp Formatting (D-17, Part A)'
       const originalTz = process.env.TZ;
       try {
         process.env.TZ = tz;
-        expect(formatBusinessDate('2026-10-09', 'short')).toBe('Oct 9, 2026');
-        expect(formatBusinessDate('2026-10-09', 'long')).toBe('October 9, 2026');
+        expect(formatBusinessDate('2026-10-09', 'short')).toBe('9 Oct 2026');
+        expect(formatBusinessDate('2026-10-09', 'long')).toBe('9 October 2026');
         expect(formatBusinessDate('2026-10-09', 'iso')).toBe('2026-10-09');
       } finally {
         if (originalTz === undefined) {
@@ -53,6 +53,14 @@ describe('src/lib/dates.ts: Business Date & Timestamp Formatting (D-17, Part A)'
 
   it('formats ISO timestamps and handles missing/invalid values gracefully', () => {
     expect(formatTimestamp('2026-10-05T04:00:00Z')).toContain('2026');
+    const originalTz = process.env.TZ;
+    try {
+      process.env.TZ = 'Asia/Kolkata';
+      expect(formatTimestamp('2027-01-08T12:44:00Z')).toBe('8 Jan 2027, 6:14 pm');
+    } finally {
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+    }
     expect(formatTimestamp(null)).toBe('Not recorded');
     expect(formatTimestamp('corrupted-instant')).toBe('Invalid timestamp');
   });

@@ -62,7 +62,7 @@ describe('PublicPages and Auth Recovery Success Paths', () => {
 
     const { unmount: u3 } = renderPublicRoute('/trace/TX-2026-10-001');
     expect(screen.getByText(/TX-2026-10-001/i)).toBeInTheDocument();
-    expect(screen.getByText(/Direct batch code lookup URLs have been deprecated/i)).toBeInTheDocument();
+    expect(screen.getByText(/opens a batch only from the QR code printed on the pack/i)).toBeInTheDocument();
     u3();
 
     const { unmount: u4 } = renderPublicRoute('/non-existent-route');

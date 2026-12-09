@@ -137,7 +137,7 @@ describe('Notifications and live updates (Phase 10)', () => {
       ],
       now
     );
-    expect(groups.map((g) => g.label)).toEqual(['Today', 'Yesterday', 'Tuesday, Oct 20']);
+    expect(groups.map((g) => g.label)).toEqual(['Today', 'Yesterday', 'Tuesday, 20 Oct']);
     expect(groups[0]?.items.map((n) => n.id)).toEqual(['a', 'b']);
   });
 

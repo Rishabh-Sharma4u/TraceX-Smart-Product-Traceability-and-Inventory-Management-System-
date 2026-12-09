@@ -231,7 +231,7 @@ export function ProfilePage() {
                 disabled={profileMutation.isPending}
                 data-testid="profile-save-btn"
               >
-                Save Profile
+                Save profile
               </Button>
             </div>
           </form>

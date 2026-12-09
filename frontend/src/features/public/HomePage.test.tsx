@@ -50,7 +50,7 @@ describe('Public home page (redesign R4.1)', () => {
     expect(screen.getByTestId('home-hero-sign-in')).toHaveAttribute('href', '/login');
     expect(screen.getByTestId('home-hero-request-access')).toHaveAttribute('href', '/request-access');
     expect(screen.getByRole('heading', { level: 2, name: 'How it works' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
+    expect(screen.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy');
     expect(screen.queryByTestId('app-shell')).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });

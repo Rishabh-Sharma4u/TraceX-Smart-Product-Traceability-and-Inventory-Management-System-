@@ -228,9 +228,21 @@ Rules: plain verbs, sentence case, no jargon (no "server", "derived", "tier", "t
 | Settings | Settings | "Saved to your account and applied on every device." | (auto-save, toast "Display settings saved") | | |
 | Forbidden | You do not have access to Team | "Your role is Dispatch Coordinator. Ask an administrator if you need access." | Go to dashboard | | |
 | Not found | Page not found | "Check the address, or go back to the dashboard." | Go to dashboard | | |
-| Sign in | Sign in to TraceX | "Use the username and password from your invitation." | Sign in | | "Username or password is wrong." |
+| Sign in | Sign in to TraceX | "Enter your email or username and your password." | Sign in | | "Incorrect email, username or password." |
 | Public trace | Kumaon Royal Multigrain Crackers | "Batch TX-2026-10-002 from Demo Village, recorded in TraceX." | | "This QR link does not match a batch. It may be mistyped or the batch was withdrawn." | "Could not load this batch. Try again in a moment." |
 | Public trace dates | | "Packed 26 Jul 2026", "Quality checked 4 Oct 2026, passed", "Best before 24 Oct 2026 (1 day left)" | | | |
+
+### 5.1 Forms, errors, dates and units (UI fix wave 2)
+
+These rules came out of the December 2026 UI audit. They apply to every new screen.
+
+- **No pre-filled business data.** Required fields start empty. A date field may default only to today, worked out when the form opens. No option in a select or radio group is picked in advance unless there is exactly one choice.
+- **Check in the browser first.** Forms check the same rules as the server before sending, put a plain message under each field ("Enter the farmer's name.") and move focus to the first problem.
+- **One error catalogue.** `frontend/src/strings/errors.ts` turns server codes and field rules into plain sentences, with "Something went wrong. Try again." as the fallback. "Validation failed", "must not be blank" and "Request failed with status 500" never reach the screen; `check:banned` fails on them.
+- **Dates.** One format everywhere: "8 Jan 2027", and "8 Jan 2027, 6:14 pm" with a time, in the body font. Time to expiry reads "3 days left", "1 day left", "Expires today" or "Expired 5 days ago" (`expiryInWords` in `strings/status.ts`), never "-5 days". The day count always comes from the server.
+- **Units.** Screens show kg, units and litres. The stored values (Kg, Units, Liters) stay as they are in the API.
+- **Sentence case** for every heading, label and button, and every string lives in `frontend/src/strings/`.
+- **Page titles.** Every page sets the browser tab title as "Page · TraceX" through `usePageTitle` (PageHeader and AuthLayout do it for you).
 
 Tooltips (only where a control is unclear): density ("Row height"), palette trigger ("Search pages and batches (Ctrl K)"), live dot ("Updates arrive without reloading. Last update 18:41."), rail ("Shelf life used since packing").
 

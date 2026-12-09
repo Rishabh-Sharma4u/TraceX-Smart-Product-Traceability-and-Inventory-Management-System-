@@ -32,6 +32,7 @@ import {
 } from '../../components/ui';
 import { formatBusinessDate, formatTimestamp } from '../../lib/dates';
 import { logger } from '../../lib/logger';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import { STRINGS } from '../../strings/en';
 import { TRACE_STRINGS as T } from '../../strings/trace';
 import { ReportProblemForm } from './ReportProblemForm';
@@ -131,6 +132,7 @@ export function PublicTracePage() {
   });
 
   const traceData = traceQuery.data;
+  usePageTitle(traceData?.productName || T.pageTitle);
 
   // Fire scan recording once per page load after successful data load
   useEffect(() => {

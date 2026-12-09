@@ -153,7 +153,7 @@ describe('FefoPage, InspectionsPage, and ProfilePage (Phase 6 Part D)', () => {
       expect(screen.getByTestId('fefo-rank-TX-2026-10-001')).toHaveTextContent('#1');
     });
     // Partial dispatch (#4): stock left after earlier shipments
-    expect(screen.getByTestId('fefo-stock-TX-2026-10-001')).toHaveTextContent('60 of 100 Kg');
+    expect(screen.getByTestId('fefo-stock-TX-2026-10-001')).toHaveTextContent('60 of 100 kg');
 
     // Redesign R5: tab counts, next batch per product, and on-hold rows blocked
     expect(screen.getByTestId('fefo-tab-queue')).toHaveTextContent('4');

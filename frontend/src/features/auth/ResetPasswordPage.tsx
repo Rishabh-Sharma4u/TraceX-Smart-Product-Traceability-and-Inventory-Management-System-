@@ -172,7 +172,7 @@ export function ResetPasswordPage() {
               fullWidth
               isLoading={otpForm.formState.isSubmitting}
             >
-              Verify Reset Code
+              Verify reset code
             </Button>
           </form>
         </>

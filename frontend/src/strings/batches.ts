@@ -1,3 +1,4 @@
+import { formatQuantity } from '../lib/format';
 /** Batches list, archived and batch detail copy (DESIGN.md §5, §6.3 to §6.5). */
 export const BATCH_STRINGS = {
   title: 'Batches',
@@ -27,7 +28,7 @@ export const BATCH_STRINGS = {
     origin: 'Origin'
   },
   notInspected: 'Not inspected',
-  quantity: (qty: number | undefined, unit: string | undefined) => `${qty ?? 0} ${unit ?? ''}`.trim(),
+  quantity: (qty: number | undefined, unit: string | undefined) => formatQuantity(qty, unit),
   emptyNoMatchTitle: 'No batches match these filters',
   emptyNoMatchBody: 'Clear the filters or try a different search.',
   emptyFirstTitle: 'No batches yet',

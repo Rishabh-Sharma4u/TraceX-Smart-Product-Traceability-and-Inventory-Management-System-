@@ -63,15 +63,15 @@ export const STRINGS = {
     requestAccessLink: 'Request access',
     forgotPasswordLink: 'Forgot password?',
     backToLogin: 'Back to sign in',
-    sessionExpiredBanner: 'Your session has expired or was revoked. Please sign in again.',
+    sessionExpiredBanner: 'Your session ended. Sign in again to continue.',
     deactivatedBanner: 'Your account has been deactivated. Contact an administrator.',
-    rateLimitedBanner: 'Too many requests. Please wait and try again later.',
+    rateLimitedBanner: 'Too many attempts. Wait a minute and try again.',
 
-    requestAccessTitle: 'Request Account Access',
+    requestAccessTitle: 'Request access',
     requestAccessSubtitle: 'Submit your name, email address, and role for administrator review.',
-    nameLabel: 'Full Name',
+    nameLabel: 'Full name',
     namePlaceholder: 'Enter your full name',
-    emailLabel: 'Email Address',
+    emailLabel: 'Email address',
     emailPlaceholder: 'name@example.com',
     roleLabel: 'Role',
     roleDescriptions: {
@@ -81,32 +81,32 @@ export const STRINGS = {
       'manager': 'Oversees operations, creates batches and views the team.',
       'admin': 'Manages users, roles and access requests.'
     },
-    submitRequestBtn: 'Submit Request',
+    submitRequestBtn: 'Submit request',
     requestAccessSuccess: 'Access request submitted. An administrator will review your request and send an invitation link by email.',
 
-    activateTitle: 'Activate Account',
+    activateTitle: 'Activate your account',
     activateSubtitle: 'Set your account password to receive a 6-digit verification code by email.',
-    inviteTokenLabel: 'Invitation Token',
-    newPasswordLabel: 'New Password',
-    confirmPasswordLabel: 'Confirm Password',
-    activateBtn: 'Activate Account',
+    inviteTokenLabel: 'Invitation code',
+    newPasswordLabel: 'New password',
+    confirmPasswordLabel: 'Confirm password',
+    activateBtn: 'Activate account',
 
-    verifyOtpTitle: 'Verify Email Code',
+    verifyOtpTitle: 'Enter your email code',
     verifyOtpSubtitle: 'Enter the 6-digit verification code sent to your email address.',
-    otpLabel: 'Verification Code',
+    otpLabel: 'Verification code',
     otpPlaceholder: '6-digit code',
-    verifyOtpBtn: 'Verify and Sign In',
+    verifyOtpBtn: 'Verify and sign in',
     resendOtpBtn: 'Resend code',
     resendOtpSuccess: 'If the account is pending verification, a new 6-digit code has been sent.',
 
-    forgotPasswordTitle: 'Forgot Password',
+    forgotPasswordTitle: 'Forgot password',
     forgotPasswordSubtitle: 'Enter your account email address to receive a 6-digit reset code.',
-    sendResetCodeBtn: 'Send Reset Code',
+    sendResetCodeBtn: 'Send reset code',
     forgotPasswordSent: 'If an active account exists for that email address, a 6-digit reset code has been sent.',
 
-    resetPasswordTitle: 'Reset Password',
+    resetPasswordTitle: 'Reset password',
     resetPasswordSubtitle: 'Verify your 6-digit reset code and choose a new password (at least 8 characters).',
-    resetPasswordBtn: 'Reset Password',
+    resetPasswordBtn: 'Reset password',
     resetPasswordSuccess: 'Your password has been reset and existing sessions have been revoked. You can now sign in.'
   },
   states: {
@@ -127,8 +127,8 @@ export const STRINGS = {
       roles.length === 1 ? `This page is for the ${roles[0]} role.` : `This page is for these roles: ${roles.join(', ')}.`
   },
   publicPages: {
-    privacyTitle: 'Privacy Policy',
-    termsTitle: 'Terms and Conditions'
+    privacyTitle: 'Privacy policy',
+    termsTitle: 'Terms and conditions'
   }
 } as const;
 

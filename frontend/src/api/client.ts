@@ -1,6 +1,7 @@
 import { clearToken, getToken } from '../auth/tokenStore';
 import { logger } from '../lib/logger';
 import { STRINGS } from '../strings/en';
+import { ERROR_STRINGS as E } from '../strings/errors';
 import type { ApiErrorPayload, ApiSuccessEnvelope, FieldErrorItem } from './types';
 
 export class ApiError extends Error {
@@ -26,6 +27,50 @@ export class ApiError extends Error {
 }
 
 export { ApiError as ApiClientError };
+
+/** "expiryDate" becomes "expiry date" for messages that quote a field name. */
+function humanizeFieldName(name: string): string {
+  return name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+}
+
+/** Trims "100.0" to "100" in limits quoted by the server. */
+function tidyNumber(n: string): string {
+  return n.replace(/\.0+$/, '');
+}
+
+/**
+ * Turns a server field message into a plain sentence (error catalogue, UI fix wave 2).
+ * Messages the server already writes for people are returned unchanged.
+ */
+export function friendlyFieldMessage(message: string): string {
+  const m = message.trim();
+  let match: RegExpExecArray | null;
+  if (/^must not be (blank|null|empty)$/i.test(m)) return E.field.required;
+  if (/^must be a well-formed email address$/i.test(m)) return E.field.email;
+  if ((match = /^size must be between (\d+) and (\d+)$/i.exec(m))) {
+    return match[1] === '0' ? E.field.maxLength(match[2] ?? '') : E.field.lengthBetween(match[1] ?? '', match[2] ?? '');
+  }
+  if ((match = /^must be greater than or equal to (\S+)$/i.exec(m))) return E.field.atLeast(tidyNumber(match[1] ?? ''));
+  if ((match = /^must be less than or equal to (\S+)$/i.exec(m))) return E.field.atMost(tidyNumber(match[1] ?? ''));
+  if ((match = /^must be greater than (\S+)$/i.exec(m))) return E.field.moreThan(tidyNumber(match[1] ?? ''));
+  if ((match = /^must be less than (\S+)$/i.exec(m))) return E.field.lessThan(tidyNumber(match[1] ?? ''));
+  if (/^must match ".*"$/i.test(m)) return E.field.option;
+  if (/^Invalid value for \w+$/i.test(m)) return E.field.invalid;
+  if ((match = /^([a-z]+[A-Za-z]*) must be after ([a-z]+[A-Za-z]*)$/.exec(m))) {
+    return E.field.after(humanizeFieldName(match[1] ?? ''), humanizeFieldName(match[2] ?? ''));
+  }
+  if ((match = /^([a-z]+[A-Za-z]*) must be on or after ([a-z]+[A-Za-z]*)$/.exec(m))) {
+    return E.field.onOrAfter(humanizeFieldName(match[1] ?? ''), humanizeFieldName(match[2] ?? ''));
+  }
+  return m;
+}
+
+/** The sentence shown for a failed request: the server's own words when they are meant for people, else the catalogue's. */
+export function friendlyErrorMessage(code: string, serverMessage: string | undefined): string {
+  const message = serverMessage?.trim();
+  if (message && !E.technicalMessages.includes(message)) return message;
+  return E.byCode[code] ?? E.generic;
+}
 
 export function getApiBaseUrl(): string {
   const raw = import.meta.env.VITE_API_BASE_URL as string | undefined;
@@ -120,7 +165,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     throw new ApiError({
       status: 0,
       code: 'NETWORK_ERROR',
-      message: 'Unable to reach the TraceX server. Check your network connection and try again.'
+      message: E.network
     });
   }
 
@@ -146,14 +191,17 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
             ? 'AUTH_INVALID_TOKEN'
             : 'INTERNAL_ERROR');
 
-    let message = errPayload.error ?? `Request failed with status ${response.status}`;
+    let message = friendlyErrorMessage(code, errPayload.error);
     if (code === 'RATE_LIMITED' && !errPayload.error) {
       message = STRINGS.auth.rateLimitedBanner;
     } else if (code === 'AUTH_ACCOUNT_INACTIVE' && !errPayload.error) {
       message = STRINGS.auth.deactivatedBanner;
     }
 
-    const fieldErrors = Array.isArray(errPayload.fieldErrors) ? errPayload.fieldErrors : [];
+    const fieldErrors = (Array.isArray(errPayload.fieldErrors) ? errPayload.fieldErrors : []).map((fe) => ({
+      ...fe,
+      message: friendlyFieldMessage(fe.message ?? '')
+    }));
     const requestId = errPayload.requestId ?? response.headers.get('X-Request-Id') ?? undefined;
 
     if (

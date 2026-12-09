@@ -23,7 +23,7 @@ import {
   type TableColumn
 } from '../../components/ui';
 import { formatBusinessDate, formatTimestamp } from '../../lib/dates';
-import { EMPTY_VALUE } from '../../lib/format';
+import { EMPTY_VALUE, formatQuantity } from '../../lib/format';
 import { RECALL_STRINGS as R } from '../../strings/recalls';
 
 /** One recall: why, what is on hold, which buyers still need the notice, and the notice itself. */
@@ -107,7 +107,7 @@ export function RecallDetailPage() {
       numeric: true,
       render: (row) => (
         <span>
-          {row.quantityDispatched ?? 0} / {row.quantityProduced ?? 0} {row.unit ?? ''}
+          {row.quantityDispatched ?? 0} / {formatQuantity(row.quantityProduced, row.unit)}
         </span>
       )
     },
@@ -131,7 +131,7 @@ export function RecallDetailPage() {
       key: 'quantity',
       header: R.shipmentColumns.quantity,
       numeric: true,
-      render: (row) => <span>{row.quantity !== undefined ? `${row.quantity} ${row.unit ?? ''}`.trim() : EMPTY_VALUE}</span>
+      render: (row) => <span>{row.quantity !== undefined ? formatQuantity(row.quantity, row.unit) : EMPTY_VALUE}</span>
     },
     {
       key: 'contacted',

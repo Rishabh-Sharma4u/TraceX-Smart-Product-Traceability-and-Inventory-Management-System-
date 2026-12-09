@@ -71,5 +71,15 @@ export const TRACE_STRINGS = {
   errorTitle: 'Could not load this batch',
   errorBody: 'Check your connection and try again.',
   copyright: (year: number) => `Copyright ${year} TraceX Technologies`,
-  footerLabel: 'Legal'
+  footerLabel: 'Legal',
+  /** Browser tab title while the batch loads or when it cannot be shown. */
+  pageTitle: 'Product trace',
+  /** Old /trace/:code links (before QR links carried a token). */
+  legacy: {
+    pageTitle: 'Link no longer works',
+    title: 'This link no longer works',
+    body: 'TraceX now opens a batch only from the QR code printed on the pack. Scan that code with your phone camera to see where this batch came from.',
+    requested: (code: string) => `Batch code in the link: ${code}`,
+    home: 'Go to the TraceX home page'
+  }
 } as const;

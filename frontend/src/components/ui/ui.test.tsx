@@ -411,4 +411,29 @@ describe('Design System UI Components & Accessibility (Part B & Part C)', () => 
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('flags raw server messages and jargon on screen, but not in comments (UI fix wave 2)', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tracex-banned-test-'));
+    const tmpSrc = path.join(tmpDir, 'src');
+    fs.mkdirSync(tmpSrc, { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpSrc, 'ErrorSample.tsx'),
+      [
+        '// The atomic update keeps two dispatches apart',
+        'export const a = "Validation failed";',
+        'export const b = `Request failed with status ${500}`;',
+        'export const c = "Links are now cryptographic tokens.";'
+      ].join('\n'),
+      'utf8'
+    );
+
+    try {
+      const violations = scanDirectoryForBannedPatterns(tmpDir) as string[];
+      expect(violations.filter((v) => v.includes('raw server message'))).toHaveLength(2);
+      expect(violations.filter((v) => v.includes('jargon'))).toHaveLength(1);
+      expect(violations.some((v) => v.includes(':1 '))).toBe(false);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

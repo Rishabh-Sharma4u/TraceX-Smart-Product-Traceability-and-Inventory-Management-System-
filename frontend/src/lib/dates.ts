@@ -21,6 +21,15 @@ const MONTH_NAMES_LONG = [
   'July', 'August', 'September', 'October', 'November', 'December'
 ] as const;
 
+const TIMESTAMP_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true
+};
+
 const ISO_DATE_ONLY_PATTERN = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 function daysInMonth(year: number, month: number): number {
@@ -83,11 +92,12 @@ export function formatBusinessDate(
     style === 'long'
       ? MONTH_NAMES_LONG[parts.month - 1]
       : MONTH_NAMES_SHORT[parts.month - 1];
-  return `${monthName} ${parts.day}, ${parts.year}`;
+  // Indian English order, as people in Uttarakhand write it: "8 Jan 2027" (UI fix wave 2).
+  return `${parts.day} ${monthName} ${parts.year}`;
 }
 
 /**
- * Formats an ISO-8601 timestamp (Instant) in the user's local time zone.
+ * Formats an ISO-8601 timestamp (Instant) in the user's local time zone, as "8 Jan 2027, 6:14 pm".
  */
 export function formatTimestamp(isoInstant: string | null | undefined): string {
   if (isoInstant === null || isoInstant === undefined || isoInstant.trim() === '') {
@@ -97,13 +107,7 @@ export function formatTimestamp(isoInstant: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) {
     return 'Invalid timestamp';
   }
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(date);
+  return new Intl.DateTimeFormat('en-IN', TIMESTAMP_OPTIONS).format(date);
 }
 
 export { formatTimestamp as formatInstant };

@@ -407,7 +407,7 @@ describe('BatchesPage, ArchivedBatchesPage, CreateBatchDialog, and DispatchDialo
       }
     );
 
-    expect(screen.getByText(/80 Kg in stock/)).toBeInTheDocument();
+    expect(screen.getByText(/80 kg in stock/)).toBeInTheDocument();
     fireEvent.change(screen.getByTestId('dispatch-buyer-input'), { target: { value: 'Hill Mart' } });
     fireEvent.change(screen.getByTestId('dispatch-quantity-input'), { target: { value: '81' } });
     fireEvent.click(screen.getByTestId('dispatch-submit-btn'));

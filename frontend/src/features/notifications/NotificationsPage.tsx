@@ -36,7 +36,7 @@ export function groupByDay(items: NotificationDto[], now: Date = new Date()): { 
           : key === yesterday
             ? S.yesterday
             : created && !Number.isNaN(created.getTime())
-              ? new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).format(created)
+              ? new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'short' }).format(created)
               : '';
       group = { key, label, items: [] };
       groups.push(group);

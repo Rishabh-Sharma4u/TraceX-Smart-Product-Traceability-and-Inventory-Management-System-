@@ -1,3 +1,4 @@
+import { formatQuantity } from '../lib/format';
 /** Batch detail copy (DESIGN.md §5, §6.4). */
 export const DETAIL_STRINGS = {
   titleLoading: 'Batch',
@@ -11,9 +12,9 @@ export const DETAIL_STRINGS = {
   advisory: 'Dispatch note:',
   exception: 'Expiry date problem:',
   exceptionFallback: 'The expiry date is missing or not a valid date. Correct the details to fix it.',
-  quantity: (qty: number | undefined, unit: string | undefined) => `${qty ?? 0} ${unit ?? ''}`.trim(),
+  quantity: (qty: number | undefined, unit: string | undefined) => formatQuantity(qty, unit),
   quantityLeft: (left: number, produced: number, unit: string | undefined) =>
-    `${left} of ${produced} ${unit ?? ''} left`.trim(),
+    `${left} of ${formatQuantity(produced, unit)} left`,
   bestBefore: (date: string) => `Best before ${date}`,
   history: {
     heading: 'History',
@@ -31,7 +32,7 @@ export const DETAIL_STRINGS = {
     },
     dispatchLabel: 'Dispatched',
     dispatch: (buyer: string, qty?: number | null, unit?: string) =>
-      qty ? `Dispatched ${qty} ${unit ?? 'units'} to ${buyer}` : `Dispatched to ${buyer}`,
+      qty ? `Dispatched ${formatQuantity(qty, unit ?? 'Units')} to ${buyer}` : `Dispatched to ${buyer}`,
     dispatchedBy: (who: string) => `Recorded by ${who}`,
     override: (reason: string) => `Shipped out of order. Reason: ${reason}`,
     scanLabel: 'Scanned',
@@ -39,7 +40,20 @@ export const DETAIL_STRINGS = {
   },
   details: {
     heading: 'Details',
-    subtitle: 'Product, dates and where the raw material came from.'
+    subtitle: 'Product, dates and where the raw material came from.',
+    code: 'Batch code',
+    product: 'Product and SKU',
+    packDate: 'Pack date',
+    expiryDate: 'Best-before date',
+    timeLeft: 'Time left',
+    timeLeftException: 'Expiry date problem',
+    quantity: 'Quantity and yield',
+    quantityYield: (qty: number | undefined, unit: string | undefined, yieldPercent: number | undefined) =>
+      `${formatQuantity(qty, unit)} (${yieldPercent ?? 0}% yield)`,
+    lot: 'Source lot code',
+    origin: 'Farmer and village',
+    dispatchedTo: 'Dispatched to',
+    lastShipmentTo: 'Last shipment to'
   },
   quality: {
     heading: 'Latest inspection',
@@ -48,7 +62,15 @@ export const DETAIL_STRINGS = {
     emptyBody: 'A quality inspector records inspections from the Inspections page.'
   },
   note: {
-    heading: 'Traceability note',
+    heading: 'Note shown to shoppers',
+    current: 'Shown on the QR page now:',
+    none: 'No note yet',
+    label: 'New note for shoppers',
+    hint: 'Appears on the public QR page. Keep internal details out of it: use Comments for those.',
+    placeholder: 'For example: hand-picked after the first rain',
+    empty: 'Type the note before saving.',
+    save: 'Save note',
+    failed: 'Could not save the note. Try again.',
     saved: 'Note saved',
     savedBody: 'The new note is on the batch and in its history.'
   },
@@ -66,7 +88,10 @@ export const DETAIL_STRINGS = {
     heading: 'Scans',
     subtitle: 'How often the QR code was scanned, and from what.',
     emptyTitle: 'No scans yet',
-    emptyBody: 'Nobody has scanned this QR code yet.'
+    emptyBody: 'Nobody has scanned this QR code yet.',
+    total: 'Total scans:',
+    last: 'Last scanned:',
+    never: 'Never'
   },
   dispatches: {
     heading: 'Dispatches',

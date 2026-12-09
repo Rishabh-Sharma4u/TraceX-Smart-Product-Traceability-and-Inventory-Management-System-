@@ -8,9 +8,8 @@ import { useAuth } from '../../auth/AuthContext';
 import { canDispatchBatch } from '../../auth/permissions.generated';
 import { Button, Dialog, Field, Input, Textarea, isOnHold, useToast } from '../../components/ui';
 import { formatBusinessDate } from '../../lib/dates';
-import { EMPTY_VALUE } from '../../lib/format';
 import { FEFO_STRINGS } from '../../strings/fefo';
-import { RAIL_STRINGS, STATUS_STRINGS } from '../../strings/status';
+import { STATUS_STRINGS, expiryInWords } from '../../strings/status';
 
 const S = FEFO_STRINGS.dialog;
 
@@ -191,13 +190,7 @@ export function DispatchDialog({
   const quality = verdict
     ? (STATUS_STRINGS as Record<string, string>)[verdict] ?? verdict
     : FEFO_STRINGS.notInspected;
-  const days = batch.daysUntilExpiry;
-  const left =
-    days === null || days === undefined
-      ? EMPTY_VALUE
-      : batch.status === 'EXPIRED'
-        ? RAIL_STRINGS.expiredAgo(Math.abs(days))
-        : RAIL_STRINGS.daysLeft(days);
+  const left = expiryInWords(batch.daysUntilExpiry, batch.status);
   const errorBody =
     shownCode === 'DISPATCH_OUT_OF_ORDER' && earlierBatchCode
       ? S.outOfOrderBody(earlierBatchCode, code, batch.sku ?? '')

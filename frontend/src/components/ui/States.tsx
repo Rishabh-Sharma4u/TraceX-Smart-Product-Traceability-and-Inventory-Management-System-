@@ -7,6 +7,7 @@ import { PageBackdrop } from './PageBackdrop';
 import { STRINGS } from '../../strings/en';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useTheme } from '../../hooks/useTheme';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import type { ThemeAccent, ThemePalette } from '../../lib/prefs';
 import { SIGNED_IN_PAGE_BANNERS, type BackdropKey } from '../../routes/backdrops';
 import { apiRequest } from '../../api/client';
@@ -81,6 +82,7 @@ export function ForbiddenState({
   requiredRoles,
   action
 }: ForbiddenStateProps) {
+  usePageTitle(title);
   return (
     <div className={styles.stateCard} role="alert" data-testid="forbidden-state">
       <div className={`${styles.stateIcon} ${styles.stateIconDanger}`} aria-hidden="true">
@@ -140,6 +142,8 @@ export interface PageHeaderProps {
   meta?: ReactNode;
   backdropKey?: BackdropKey | undefined;
   priority?: boolean | undefined;
+  /** Browser tab title when it should differ from the heading; the heading is used otherwise. */
+  documentTitle?: string | undefined;
 }
 
 export function Breadcrumbs({ items, onBanner = false }: { items: BreadcrumbItem[]; onBanner?: boolean }) {
@@ -171,8 +175,10 @@ export function PageHeader({
   actions,
   meta,
   backdropKey,
-  priority
+  priority,
+  documentTitle
 }: PageHeaderProps) {
+  usePageTitle(documentTitle ?? title);
   if (backdropKey && SIGNED_IN_PAGE_BANNERS) {
     return (
       <header className={styles.pageHeaderWithBackdrop} data-testid="page-header">

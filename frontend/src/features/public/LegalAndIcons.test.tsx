@@ -37,7 +37,7 @@ describe('Legal pages and app icons (Phase 12)', () => {
 
   it('Terms and Conditions cover accounts, acceptable use, AI advice, liability, ending access and governing law', () => {
     renderPage(<TermsPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Terms and Conditions' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Terms and conditions' })).toBeInTheDocument();
     for (const s of TERMS_SECTIONS) {
       expect(screen.getByRole('heading', { level: 2, name: s.heading })).toBeInTheDocument();
     }
