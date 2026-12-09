@@ -458,6 +458,9 @@ describe('BatchDetailPage (Phase 6 Part D)', () => {
     await waitFor(() => expect(items[items.length - 1]).toHaveFocus());
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
     await waitFor(() => expect(items[0]).toHaveFocus());
+    // Scrolling the page moves the menu with its button instead of closing it
+    fireEvent.scroll(window);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
     fireEvent.keyDown(menu, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(more).toHaveFocus();

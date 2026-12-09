@@ -564,6 +564,13 @@ The strict UI and UX audit of 8 December 2026 scored TraceX 6 out of 10 and list
 - Small fixes: tooltips on icon-only buttons, the Live word shows on phones, more room around the wordmark on phones, no second Archived batches link in the sidebar, recent sign-ins and Sign out everywhere together on Profile (cards on phones), dialog buttons stay in view on phones, import labels in sentence case with "optional" tags, Notifications uses the same width as other list pages, and the no-access page has an h1.
 - Checks: backend `934` tests, `0` failures (new: demo activity entries follow the seeded records and keep their time); frontend `213` unit tests in `36` files (new: lazy pages, Start recall from the Recalls page, open items, sign-ins on Profile, no-access heading); lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes.
 
+#### After run 2: browser tests (2026-12-09)
+
+- Full Playwright run: 49 of 49 pass on a fresh database ([playwright-run2.md](docs/progress/evidence/ui-fixes/playwright-run2.md)). The first run after Waves 4 to 6 passed 46 of 49.
+- Fixes found by the run: the batch page More menu follows its button when the page scrolls instead of closing (it closed when the browser scrolled the button into view), and the "Held" label in the dispatch queue sits on the hold colour so it is readable in dark mode (axe colour contrast).
+- Screenshot and axe pass over 17 pages changed in run 2, at 1440 and 390 px, light and dark: 68 scans, 0 violations, no sideways scroll, no console errors.
+- Checks: backend `934` tests, `0` failures; frontend `213` unit tests in `36` files (the More menu test now also scrolls the page); lint, typecheck, check:banned and check:contrast pass.
+
 ---
 
 ## UI/UX Redesign

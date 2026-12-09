@@ -26,7 +26,8 @@ export interface ActionMenuProps {
 /**
  * A "More" menu of actions (UI fix wave 5, DESIGN.md §6.4), built on the popover panel styles.
  * Keyboard: Enter, Space or ArrowDown open it on the first item and ArrowUp on the last; ArrowUp and
- * ArrowDown move, Home and End jump, Escape closes and returns focus to the button, Tab closes.
+ * ArrowDown move, Home and End jump, Escape closes and returns focus to the button, Tab closes. The menu
+ * follows its button when the page scrolls.
  */
 export function ActionMenu({ label, ariaLabel, items, testId }: ActionMenuProps) {
   const [open, setOpen] = useState(false);
@@ -37,8 +38,15 @@ export function ActionMenu({ label, ariaLabel, items, testId }: ActionMenuProps)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const menuRef = useRef<HTMLUListElement | null>(null);
   // The menu is drawn in a layer on top of the page (a portal), so a page header with hidden overflow
-  // cannot clip it. Its place comes from the button's position when it opens.
+  // cannot clip it. Its place comes from the button's position, and follows it when the page scrolls.
   const [place, setPlace] = useState<{ top: number; right: number } | null>(null);
+
+  /** Where the menu goes under the button, or null when the button is off screen. */
+  const measure = (): { top: number; right: number } | null => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect || rect.bottom < 0 || rect.top > window.innerHeight) return null;
+    return { top: rect.bottom + 4, right: Math.max(8, window.innerWidth - rect.right) };
+  };
 
   useEffect(() => {
     if (open) itemRefs.current[active]?.focus();
@@ -50,8 +58,12 @@ export function ActionMenu({ label, ariaLabel, items, testId }: ActionMenuProps)
       const target = e.target as Node;
       if (!rootRef.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
     };
-    // The menu does not follow the page, so scrolling or resizing closes it
-    const onMove = () => setOpen(false);
+    // Scrolling or resizing moves the menu with its button; it closes once the button leaves the screen
+    const onMove = () => {
+      const next = measure();
+      if (next) setPlace(next);
+      else setOpen(false);
+    };
     document.addEventListener('mousedown', onPointer);
     window.addEventListener('resize', onMove);
     window.addEventListener('scroll', onMove, true);
@@ -65,8 +77,7 @@ export function ActionMenu({ label, ariaLabel, items, testId }: ActionMenuProps)
   if (items.length === 0) return null;
 
   const openAt = (index: number) => {
-    const rect = triggerRef.current?.getBoundingClientRect();
-    setPlace(rect ? { top: rect.bottom + 4, right: Math.max(8, window.innerWidth - rect.right) } : null);
+    setPlace(measure());
     setActive(index);
     setOpen(true);
   };
