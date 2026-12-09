@@ -347,7 +347,9 @@ public class InspectionAndDispatchTests {
                         .content(objectMapper.writeValueAsString(badPass)))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value(ErrorCode.VALIDATION_ERROR.name()))
-                .andExpect(jsonPath("$.fieldErrors[?(@.field == 'status')]").exists());
+                .andExpect(jsonPath("$.fieldErrors[?(@.field == 'status')]").exists())
+                .andExpect(jsonPath("$.fieldErrors[?(@.field == 'status')].message").value(org.hamcrest.Matchers.hasItem(
+                        "A batch with a failed check cannot pass. Choose Flagged or Failed, or change the failed check.")));
 
         // D-13: PASSED with passed=null succeeds (201) AND client-supplied isLatest=false is ignored
         List<ChecklistItem> checklistWithNull = new ArrayList<>();

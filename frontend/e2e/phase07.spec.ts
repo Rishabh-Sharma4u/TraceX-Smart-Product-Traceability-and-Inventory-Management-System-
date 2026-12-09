@@ -280,7 +280,7 @@ test.describe('Phase 7 E2E Verification Suite (QR & Public Trace)', () => {
     await incognito.close();
   });
 
-  test('P7-E2E-04: dispatch the batch, public page shows status DISPATCHED', async ({
+  test('P7-E2E-04: dispatch the batch, public page shows the dispatched step', async ({
     browser
   }) => {
     const businessDate = await getServerBusinessDate(tokenCoord);
@@ -311,7 +311,9 @@ test.describe('Phase 7 E2E Verification Suite (QR & Public Trace)', () => {
     await publicPage.goto(publicPath);
 
     await expect(publicPage.getByTestId('trace-batch-code')).toHaveText(sharedBatch.batchCode);
-    await expect(publicPage.getByTestId('trace-status-badge')).toContainText(/dispatched/i);
+    // The status line was replaced by the freshness banner (UI fix wave 1); dispatch shows in the journey
+    await expect(publicPage.getByTestId('trace-freshness')).toBeVisible();
+    await expect(publicPage.getByTestId('trace-journey')).toContainText('Dispatched to the seller');
 
     await incognito.close();
   });

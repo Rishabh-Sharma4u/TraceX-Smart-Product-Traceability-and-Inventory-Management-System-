@@ -84,6 +84,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       title={STRINGS.auth.loginTitle}
+      documentTitle={STRINGS.auth.loginDocumentTitle}
       subtitle={STRINGS.auth.loginSubtitle}
       footerLinks={
         <>

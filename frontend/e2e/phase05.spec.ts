@@ -157,10 +157,10 @@ test.describe('Phase 5 E2E Verification Suite (E1–E6 / Checks 5–14)', () => 
     page
   }) => {
     await page.goto('/login');
-    await page.getByLabel('Username').fill('superadmin');
+    await page.getByLabel('Email or username').fill('superadmin');
     await page.getByLabel(/^Password/).fill('WrongPassword999!');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByTestId('login-error-banner')).toHaveText('Invalid username or password');
+    await expect(page.getByTestId('login-error-banner')).toHaveText('Incorrect email, username or password');
   });
 
   test('E2E-03 (Check 6): Full invite onboarding flow (request access, approve via API, read invite from dev mail sink, activate, read OTP, verify, land signed in)', async ({

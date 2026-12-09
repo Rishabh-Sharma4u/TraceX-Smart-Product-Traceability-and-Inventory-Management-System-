@@ -50,6 +50,7 @@ export const STRINGS = {
   },
   auth: {
     loginTitle: 'Sign in to TraceX',
+    loginDocumentTitle: 'Sign in',
     loginSubtitle: 'Enter your email or username and your password to open batch and dispatch records.',
     usernameLabel: 'Email or username',
     usernamePlaceholder: 'name@example.com or your username',
@@ -115,7 +116,7 @@ export const STRINGS = {
     otpPlaceholder: '6-digit code',
     verifyOtpBtn: 'Verify and sign in',
     resendOtpBtn: 'Resend code',
-    resendOtpPrompt: 'Did not get the code? Check your spam folder, or',
+    resendOtpPrompt: 'Did not get the code?',
     resendOtpWait: (seconds: number) => `Resend code in ${seconds} s`,
     resendOtpEmailFirst: 'Enter your email address to resend the code.',
     resendOtpFailed: 'Could not resend the code. Try again.',

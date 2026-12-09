@@ -110,6 +110,13 @@ async function apiCreateBatch(
   return body.data;
 }
 
+/** The inspection form starts with every check unanswered (UI fix wave 1); answer all 8. */
+async function answerAllChecks(page: Page, failing: number[] = []): Promise<void> {
+  for (let i = 0; i < 8; i += 1) {
+    await page.getByTestId(failing.includes(i) ? `checklist-fail-${i}` : `checklist-pass-${i}`).click();
+  }
+}
+
 async function uiSignIn(page: Page, username: string, password = SEED_PASSWORD): Promise<void> {
   await page.goto('/login');
   await page.getByLabel('Username').fill(username);
@@ -218,9 +225,12 @@ test.describe('Phase 6 E2E Verification Suite (Core Feature UI & Checks 6, 8, 9)
     await page.getByTestId('open-create-batch-btn').click();
     await expect(page.getByRole('dialog')).toBeVisible();
 
+    // The form starts empty (UI fix wave 1): product and unit are chosen here
+    await page.getByTestId('create-batch-product-select').selectOption({ index: 1 });
     await page.getByTestId('create-batch-pack-date').fill(addDaysIso(businessDate, -5));
     await page.getByTestId('create-batch-expiry-date').fill(addDaysIso(businessDate, 45));
     await page.getByTestId('create-batch-quantity').fill('180');
+    await page.getByTestId('create-batch-unit').selectOption('Kg');
     await page.getByTestId('create-batch-yield').fill('88.5');
     await page.getByTestId('create-batch-lot-code').fill('E2E-P6-CREATE-01');
     await page.getByTestId('create-batch-farmer-name').fill('Kundan Bisht');
@@ -298,11 +308,13 @@ test.describe('Phase 6 E2E Verification Suite (Core Feature UI & Checks 6, 8, 9)
     await page.getByTestId('open-create-inspection-btn').click();
     await page.getByTestId('inspection-batch-select').selectOption(batchPass.id);
     await page.getByTestId('inspection-verdict-select').selectOption('PASSED');
-    await page.getByTestId('checklist-fail-0').click();
+    await page.getByTestId('inspection-rating-select').selectOption('5');
+    await answerAllChecks(page, [0]);
     await page.getByTestId('submit-inspection-btn').click();
 
     await expect(page.getByTestId('create-inspection-error')).toBeVisible();
-    await expect(page.getByTestId('create-inspection-error')).toContainText(/PASSED|fail/i);
+    // The server's reason is shown under the verdict in plain words (error catalogue, UI fix wave 2)
+    await expect(page.getByRole('dialog')).toContainText('A batch with a failed check cannot pass');
 
     // 2. Fix item 0 to Pass and submit PASSED inspection -> see badge on batch
     await page.getByTestId('checklist-pass-0').click();
@@ -319,7 +331,7 @@ test.describe('Phase 6 E2E Verification Suite (Core Feature UI & Checks 6, 8, 9)
     await page.getByTestId('inspection-batch-select').selectOption(batchFail.id);
     await page.getByTestId('inspection-verdict-select').selectOption('FAILED');
     await page.getByTestId('inspection-rating-select').selectOption('2');
-    await page.getByTestId('checklist-fail-0').click();
+    await answerAllChecks(page, [0]);
     await page.getByTestId('inspection-findings-input').fill('Seal integrity failure');
     await page.getByTestId('submit-inspection-btn').click();
     await expect(page.getByRole('dialog')).toBeHidden();
@@ -329,6 +341,7 @@ test.describe('Phase 6 E2E Verification Suite (Core Feature UI & Checks 6, 8, 9)
     await page.getByTestId('inspection-batch-select').selectOption(batchFlag.id);
     await page.getByTestId('inspection-verdict-select').selectOption('FLAGGED');
     await page.getByTestId('inspection-rating-select').selectOption('3');
+    await answerAllChecks(page);
     await page.getByTestId('inspection-findings-input').fill('Minor label alignment variance');
     await page.getByTestId('submit-inspection-btn').click();
     await expect(page.getByRole('dialog')).toBeHidden();
@@ -582,10 +595,19 @@ test.describe('Phase 6 E2E Verification Suite (Core Feature UI & Checks 6, 8, 9)
   test('P6-E2E-08 (Check 9): Delayed and failed response test proves no success toast appears before server confirmation', async ({
     page
   }) => {
+    const token = await apiLogin('factory_mgr');
+    const businessDate = await getServerBusinessDate(token);
     await uiSignIn(page, 'factory_mgr');
     await page.goto('/batches');
     await page.getByTestId('open-create-batch-btn').click();
 
+    // Every required field is filled so the browser checks pass and the request goes out (UI fix wave 1)
+    await page.getByTestId('create-batch-product-select').selectOption({ index: 1 });
+    await page.getByTestId('create-batch-pack-date').fill(addDaysIso(businessDate, -1));
+    await page.getByTestId('create-batch-expiry-date').fill(addDaysIso(businessDate, 30));
+    await page.getByTestId('create-batch-quantity').fill('100');
+    await page.getByTestId('create-batch-unit').selectOption('Kg');
+    await page.getByTestId('create-batch-yield').fill('90');
     await page.getByTestId('create-batch-lot-code').fill('E2E-P6-DELAY-FAIL');
     await page.getByTestId('create-batch-farmer-name').fill('Delayed Farmer');
     await page.getByTestId('create-batch-village').fill('Nainital');

@@ -46,6 +46,7 @@ describe('sign-in and access pages (UI fix wave 3)', () => {
 
   it('shows one Sign in button on the sign-in page, and the photo panel links only on other pages', () => {
     const { unmount } = renderRoute('/login');
+    expect(document.title).toBe('Sign in · TraceX');
     expect(screen.queryByTestId('auth-preview-sign-in')).toBeNull();
     expect(screen.getAllByRole('button', { name: STRINGS.auth.signInBtn })).toHaveLength(1);
     unmount();

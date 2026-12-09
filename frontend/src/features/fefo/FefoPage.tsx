@@ -274,16 +274,19 @@ export function FefoPage() {
       <Tabs label={S.tabsLabel} tabs={tabs} selectedId={tab} onSelect={(id) => updateParams({ tab: id === 'queue' ? '' : id })} idPrefix="fefo" />
 
       {fefoQuery.isPending ? (
-        <div className={styles.panel} aria-busy="true">
+        // The selected tab points at this panel id while it loads, so aria-controls stays valid
+        <div id={`fefo-panel-${tab}`} role="tabpanel" aria-labelledby={`fefo-tab-${tab}`} className={styles.panel} aria-busy="true">
           <Skeleton label={S.loading} />
         </div>
       ) : fefoQuery.isError ? (
-        <ErrorState
-          title={S.errorTitle}
-          description={fefoQuery.error instanceof ApiError ? fefoQuery.error.message : S.errorBody}
-          requestId={fefoQuery.error instanceof ApiError ? fefoQuery.error.requestId : undefined}
-          onRetry={() => void fefoQuery.refetch()}
-        />
+        <div id={`fefo-panel-${tab}`} role="tabpanel" aria-labelledby={`fefo-tab-${tab}`}>
+          <ErrorState
+            title={S.errorTitle}
+            description={fefoQuery.error instanceof ApiError ? fefoQuery.error.message : S.errorBody}
+            requestId={fefoQuery.error instanceof ApiError ? fefoQuery.error.requestId : undefined}
+            onRetry={() => void fefoQuery.refetch()}
+          />
+        </div>
       ) : tab === 'queue' ? (
         <section
           id="fefo-panel-queue"

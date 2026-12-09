@@ -527,6 +527,13 @@ The strict UI and UX audit of 8 December 2026 scored TraceX 6 out of 10 and list
 - Home page headline: "Know every batch from farm lot to shelf". On public pages the light and dark switch is an icon button with a tooltip.
 - Checks: frontend `200` unit tests in `35` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes. No backend change.
 
+#### After run 1: browser tests (2026-12-09)
+
+- Full Playwright run: 49 of 49 pass on a fresh database ([playwright-run1.md](docs/progress/evidence/ui-fixes/playwright-run1.md)). Seven tests were updated because they expected the old pre-filled forms and wording.
+- Fixes found by the run: the dispatch queue keeps its tab panel while loading (axe), a passed inspection with a failed check gets a plain reason instead of "passed=false", the sign-in tab reads "Sign in · TraceX", and on phones the sign-in form starts right under the photo strip.
+- Screenshot and axe pass over 12 changed pages at 1440 and 390 px, light and dark: 0 violations, no sideways scroll.
+- Checks: backend `931` tests, `0` failures; frontend `200` unit tests in `35` files; all checks and the production build pass.
+
 ---
 
 ## UI/UX Redesign

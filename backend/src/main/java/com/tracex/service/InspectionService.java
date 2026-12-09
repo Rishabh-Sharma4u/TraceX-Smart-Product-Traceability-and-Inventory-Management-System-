@@ -186,7 +186,7 @@ public class InspectionService {
 
         // D-13: Server rejects PASSED verdict if any checklist item has passed == false (null does not block PASSED)
         if ("PASSED".equals(normalizedStatus) && anyChecklistFailed) {
-            fieldErrors.add(new FieldErrorDto("status", "Cannot submit PASSED verdict when one or more checklist items have passed=false"));
+            fieldErrors.add(new FieldErrorDto("status", "A batch with a failed check cannot pass. Choose Flagged or Failed, or change the failed check."));
         }
 
         if (!fieldErrors.isEmpty()) {

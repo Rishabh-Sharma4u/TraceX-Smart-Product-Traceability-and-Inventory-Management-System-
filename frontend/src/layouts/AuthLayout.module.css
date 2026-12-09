@@ -254,6 +254,12 @@
   .authSplit .preview {
     display: none;
   }
+
+  /* The form starts right under the photo strip instead of floating in the middle of the screen */
+  .authSplit .authMain {
+    align-items: flex-start;
+    padding-top: var(--space-6);
+  }
 }
 
 /* Reading pages (privacy, terms, not found) */

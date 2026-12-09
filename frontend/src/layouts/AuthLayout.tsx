@@ -16,6 +16,8 @@ export interface AuthLayoutProps {
   backdropKey?: BackdropKey;
   /** Long reading pages (legal, not found): photo band on top and a centred reading column. */
   wide?: boolean;
+  /** Browser tab title when the heading already names TraceX ("Sign in to TraceX" becomes "Sign in · TraceX"). */
+  documentTitle?: string;
 }
 
 const FEATURE_ICONS = {
@@ -80,11 +82,12 @@ export function AuthLayout({
   children,
   footerLinks,
   backdropKey,
-  wide = false
+  wide = false,
+  documentTitle
 }: AuthLayoutProps) {
   const location = useLocation();
   const resolvedKey = backdropKey ?? resolveBackdropKeyForPath(location.pathname);
-  usePageTitle(title);
+  usePageTitle(documentTitle ?? title);
 
   const card = (
     <section className={`${styles.authCard} ${wide ? styles.authCardWide : ''}`} aria-labelledby="auth-page-heading">
