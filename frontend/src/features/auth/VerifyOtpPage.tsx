@@ -121,8 +121,8 @@ export function VerifyOtpPage() {
       }
     >
       {stateObj.username ? (
-        <div role="status" className={`${authStyles.authBanner} ${authStyles.authBannerSuccess}`}>
-          Assigned username: <strong>{stateObj.username}</strong>
+        <div role="status" className={`${authStyles.authBanner} ${authStyles.authBannerSuccess}`} data-testid="assigned-username-banner">
+          {STRINGS.auth.usernameAssigned} <strong>{stateObj.username}</strong>. {STRINGS.auth.usernameAssignedHint}
         </div>
       ) : null}
 

@@ -17,8 +17,8 @@ import { GoogleSignInButton } from '../../components/GoogleSignInButton';
 import { isGoogleSignInEnabled } from '../../lib/googleIdentity';
 
 const loginSchema = z.object({
-  username: z.string().trim().min(1, 'Username or email is required.'),
-  password: z.string().min(1, 'Password is required.')
+  username: z.string().trim().min(1, STRINGS.auth.usernameRequired),
+  password: z.string().min(1, STRINGS.auth.passwordRequired)
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;

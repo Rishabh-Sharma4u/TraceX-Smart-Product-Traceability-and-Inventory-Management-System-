@@ -4,7 +4,19 @@ import { Link, useParams } from 'react-router-dom';
 import publicStyles from './public.module.css';
 import { ApiError } from '../../api/client';
 import { fetchPublicTrace, recordPublicScan } from '../../api/endpoints';
-import { ClipboardCheck, Package, RefreshCw, ShieldAlert, ShieldCheck, Sprout, Truck } from 'lucide-react';
+import {
+  CircleCheck,
+  CircleHelp,
+  CircleX,
+  ClipboardCheck,
+  Clock,
+  Package,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Sprout,
+  Truck
+} from 'lucide-react';
 import {
   Button,
   OfflineBanner,
@@ -23,6 +35,63 @@ import { logger } from '../../lib/logger';
 import { STRINGS } from '../../strings/en';
 import { TRACE_STRINGS as T } from '../../strings/trace';
 import { ReportProblemForm } from './ReportProblemForm';
+
+/** Shopper freshness comes from the server (tiers are never worked out in the browser), also for dispatched packs. */
+type FreshnessTone = 'good' | 'soon' | 'expired' | 'unknown';
+
+function freshnessTone(freshness: string | null | undefined): FreshnessTone {
+  if (freshness === 'EXPIRED') return 'expired';
+  if (freshness === 'URGENT') return 'soon';
+  if (freshness === 'READY' || freshness === 'WARNING') return 'good';
+  return 'unknown';
+}
+
+interface FreshnessBannerProps {
+  freshness: string | null | undefined;
+  daysUntilExpiry: number | null | undefined;
+  expiryDate: string | null | undefined;
+}
+
+function FreshnessBanner({ freshness, daysUntilExpiry, expiryDate }: FreshnessBannerProps) {
+  const tone = freshnessTone(expiryDate ? freshness : null);
+  const Icon = tone === 'good' ? CircleCheck : tone === 'soon' ? Clock : tone === 'expired' ? CircleX : CircleHelp;
+  const title =
+    tone === 'good'
+      ? T.freshness.good
+      : tone === 'soon'
+        ? T.freshness.soon(Math.max(daysUntilExpiry ?? 1, 1))
+        : tone === 'expired'
+          ? T.freshness.expired
+          : T.freshness.unknown;
+  const toneClass =
+    tone === 'good'
+      ? publicStyles.freshnessGood
+      : tone === 'soon'
+        ? publicStyles.freshnessSoon
+        : tone === 'expired'
+          ? publicStyles.freshnessExpired
+          : publicStyles.freshnessUnknown;
+  return (
+    <section className={`${publicStyles.freshness} ${toneClass ?? ''}`} data-testid="trace-freshness" data-tone={tone}>
+      <Icon size={28} aria-hidden="true" className={publicStyles.freshnessIcon} />
+      <div>
+        <h2 className={publicStyles.freshnessTitle} data-testid="trace-freshness-title">
+          {title}
+        </h2>
+        {tone === 'unknown' ? (
+          <p>{T.freshness.unknownBody}</p>
+        ) : (
+          <p>
+            {T.bestBefore}{' '}
+            <span className={publicStyles.freshnessDate} data-testid="trace-expiry-date">
+              {formatBusinessDate(expiryDate)}
+            </span>
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export function PublicTracePage() {
   const { token = '' } = useParams<{ token: string }>();
@@ -174,20 +243,15 @@ export function PublicTracePage() {
                       <p>{T.recallMeta(traceData.recall.recallCode ?? '', traceData.recall.startedAt ? formatTimestamp(traceData.recall.startedAt) : '')}</p>
                     </div>
                   </section>
-                ) : null}
+                ) : (
+                  <FreshnessBanner
+                    freshness={traceData.freshness}
+                    daysUntilExpiry={traceData.daysUntilExpiry}
+                    expiryDate={traceData.expiryDate}
+                  />
+                )}
 
                 <dl className={publicStyles.keyFacts}>
-                  <div className={publicStyles.keyFact}>
-                    <dt>{T.bestBefore}</dt>
-                    <dd className={publicStyles.keyValue} data-testid="trace-expiry-date">
-                      {traceData.expiryDate ? formatBusinessDate(traceData.expiryDate) : T.notRecorded}
-                    </dd>
-                    {traceData.status ? (
-                      <dd className={publicStyles.statusLine} data-testid="trace-status-badge">
-                        {T.status[traceData.status] ?? traceData.status}
-                      </dd>
-                    ) : null}
-                  </div>
                   <div className={publicStyles.keyFact}>
                     <dt>{T.packed}</dt>
                     <dd className={publicStyles.keyValue} data-testid="trace-pack-date">

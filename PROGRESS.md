@@ -491,6 +491,22 @@ Items picked by the team from the feature pick-list (26 Oct 2026). Each one was 
 - Permission matrix: 91 rows (90 API operations, 637 RBAC tests). New error code `RECALL_HOLD`.
 - Checks: backend `929` tests, `0` failures (MongoDB 7); frontend `183` unit tests in `31` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes. The AI draft is tested with a mocked model; it was not run against the live Gemini key from the cloud.
 
+### UI fix waves (December 2026 audit)
+
+The strict UI and UX audit of 8 December 2026 scored TraceX 6 out of 10 and listed 48 issues (4 critical). The fixes are done in waves, one commit per wave. Evidence for each wave is in [docs/progress/evidence/ui-fixes/](docs/progress/evidence/ui-fixes/).
+
+#### Wave 0: browser test baseline (2026-12-09)
+
+- Full Playwright run on a fresh database before any fix: 48 of 49 passed. Three tests were out of date (two used the old role dropdown, one matched two quantity fields on the batch page) and now pass. Results: [playwright-baseline.md](docs/progress/evidence/ui-fixes/playwright-baseline.md).
+
+#### Wave 1: the four critical fixes (2026-12-09)
+
+- Record inspection starts empty: no batch, verdict or rating is chosen for the inspector, and each of the 8 checks must be answered (Pass, Fail or Not checked). The button stays off and a line lists what is still to answer. Expired and dispatched batches are no longer offered.
+- New batch starts empty apart from today's pack date. Pack date cannot be in the future, the best-before date must be after it, quantity must be a whole number of at least 1 and yield must be between 0 and 100. The first field with a problem gets focus. The note field is labelled "Note shown to shoppers" because it appears on the public QR page.
+- Public QR page: a coloured banner at the top says Fresh, Use within N days, or "Expired. Do not consume." with the best-before date. The tier comes from the server (`freshness` and `daysUntilExpiry` on `GET /api/v1/qr/trace/{code}`), so the page never works out expiry itself. A recall message still takes priority.
+- Sign in accepts an email address as well as a username. An email shared by more than one account, a deleted account or a wrong password all give the same "Incorrect email, username or password". The activation email now states the username.
+- Checks: backend `931` tests, `0` failures (MongoDB 7); frontend `185` unit tests in `31` files; lint, typecheck, check:banned, check:contrast, check:api-drift and check:permissions-drift pass; production build passes.
+
 ---
 
 ## UI/UX Redesign

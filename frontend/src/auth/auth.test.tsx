@@ -196,8 +196,8 @@ describe('API Client, Token Store, Route Guards, and Auth Screens (Part D)', () 
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => {
-      expect(screen.getByText(/Username or email is required/i)).toBeInTheDocument();
-      expect(screen.getByText(/Password is required/i)).toBeInTheDocument();
+      expect(screen.getByText('Enter your email or username.')).toBeInTheDocument();
+      expect(screen.getByText('Enter your password.')).toBeInTheDocument();
     });
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
@@ -205,19 +205,19 @@ describe('API Client, Token Store, Route Guards, and Auth Screens (Part D)', () 
         JSON.stringify({
           success: false,
           code: 'AUTH_INVALID_CREDENTIALS',
-          error: 'Invalid username or password'
+          error: 'Incorrect email, username or password'
         }),
         { status: 401, headers: { 'Content-Type': 'application/json' } }
       )
     );
 
-    fireEvent.change(screen.getByLabelText(/Username/i), { target: { value: 'superadmin' } });
+    fireEvent.change(screen.getByLabelText(/Email or username/i), { target: { value: 'superadmin' } });
     fireEvent.change(screen.getByLabelText(/^Password/i), { target: { value: 'WrongPass!' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
     await waitFor(() => {
       expect(screen.getByTestId('login-error-banner')).toHaveTextContent(
-        'Invalid username or password'
+        'Incorrect email, username or password'
       );
     });
   });

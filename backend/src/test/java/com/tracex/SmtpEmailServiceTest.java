@@ -54,7 +54,7 @@ public class SmtpEmailServiceTest {
     @DisplayName("SmtpEmailService dispatches invite, activation OTP, and password reset OTP via SMTP")
     void testSmtpEmailDispatch() throws Exception {
         smtpEmailService.sendInviteEmail("recipient@example.com", "Test User", "raw_invite_token_123");
-        smtpEmailService.sendActivationOtpEmail("recipient@example.com", "Test User", "123456");
+        smtpEmailService.sendActivationOtpEmail("recipient@example.com", "Test User", "testuser", "123456");
         smtpEmailService.sendPasswordResetOtpEmail("recipient@example.com", "Test User", "654321");
 
         MimeMessage[] receivedMessages = greenMail.getReceivedMessages();
@@ -63,5 +63,7 @@ public class SmtpEmailServiceTest {
         assertThat(receivedMessages[0].getSubject()).isEqualTo("TraceX Account Invitation");
         assertThat(receivedMessages[1].getSubject()).isEqualTo("TraceX Account Verification Code");
         assertThat(receivedMessages[2].getSubject()).isEqualTo("TraceX Password Reset Code");
+        // Audit P0-4: the activation email tells the person their username
+        assertThat(com.icegreen.greenmail.util.GreenMailUtil.getBody(receivedMessages[1])).contains("testuser");
     }
 }

@@ -3811,6 +3811,18 @@ components:
           example: 2026-12-15
         status:
           type: string
+        freshness:
+          type: string
+          nullable: true
+          enum:
+          - READY
+          - WARNING
+          - URGENT
+          - EXPIRED
+        daysUntilExpiry:
+          type: integer
+          format: int64
+          nullable: true
         qualityCheck:
           $ref: '#/components/schemas/QualityCheckPublicDto'
         traceabilityNote:

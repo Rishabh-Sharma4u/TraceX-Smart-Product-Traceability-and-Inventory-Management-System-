@@ -101,6 +101,43 @@ class AuthLoginTests {
     }
 
     @Test
+    @DisplayName("Audit P0-4: the email address signs in too, in any letter case")
+    void testLoginWithEmail() throws Exception {
+        for (String identifier : new String[] {"admin@tracex.demo", "  Admin@TraceX.demo "}) {
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(new LoginRequest(identifier, "ValidPass123!"))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.token").isString())
+                    .andExpect(jsonPath("$.data.user.username").value("admin"));
+        }
+    }
+
+    @Test
+    @DisplayName("Email sign-in: unknown, deleted and shared emails get the same generic 401 as a wrong password")
+    void testEmailLoginFailuresLookTheSame() throws Exception {
+        User twinA = new User("twin_a", passwordEncoder.encode("ValidPass123!"), "Twin A", "shared@tracex.demo", Role.MANAGER, false);
+        User twinB = new User("twin_b", passwordEncoder.encode("ValidPass123!"), "Twin B", "shared@tracex.demo", Role.MANAGER, false);
+        userRepository.save(twinA);
+        userRepository.save(twinB);
+
+        String[][] attempts = {
+                {"nobody@tracex.demo", "ValidPass123!"},
+                {"deleted@tracex.demo", "ValidPass123!"},
+                {"shared@tracex.demo", "ValidPass123!"},
+                {"admin@tracex.demo", "WrongPass!"}
+        };
+        for (String[] attempt : attempts) {
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(new LoginRequest(attempt[0], attempt[1]))))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value(ErrorCode.AUTH_INVALID_TOKEN.name()))
+                    .andExpect(jsonPath("$.error").value("Incorrect email, username or password"));
+        }
+    }
+
+    @Test
     @DisplayName("Wrong password returns 401 AUTH_INVALID_TOKEN")
     void testWrongPassword() throws Exception {
         LoginRequest req = new LoginRequest("admin", "WrongPass!");
@@ -111,7 +148,7 @@ class AuthLoginTests {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value(ErrorCode.AUTH_INVALID_TOKEN.name()))
-                .andExpect(jsonPath("$.error").value("Invalid username or password"));
+                .andExpect(jsonPath("$.error").value("Incorrect email, username or password"));
     }
 
     @Test
@@ -125,7 +162,7 @@ class AuthLoginTests {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value(ErrorCode.AUTH_INVALID_TOKEN.name()))
-                .andExpect(jsonPath("$.error").value("Invalid username or password"));
+                .andExpect(jsonPath("$.error").value("Incorrect email, username or password"));
     }
 
     @Test
@@ -139,7 +176,7 @@ class AuthLoginTests {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value(ErrorCode.AUTH_INVALID_TOKEN.name()))
-                .andExpect(jsonPath("$.error").value("Invalid username or password"));
+                .andExpect(jsonPath("$.error").value("Incorrect email, username or password"));
     }
 
     @Test

@@ -20,6 +20,8 @@ const SAMPLE_PUBLIC_TRACE: PublicTraceDto = {
   packDate: '2026-04-01',
   expiryDate: '2026-10-10',
   status: 'URGENT',
+  freshness: 'URGENT',
+  daysUntilExpiry: 3,
   qualityCheck: {
     status: 'PASSED',
     rating: 5,
@@ -105,7 +107,10 @@ describe('PublicTracePage & LegacyTracePage (Phase 7 Part C & D)', () => {
     expect(screen.getByTestId('trace-quality-rating')).toHaveTextContent('Rated 5 of 5');
     expect(screen.getByTestId('trace-note')).toHaveTextContent('Certified natural wildflower nectar.');
     // Redesign R6: shopper wording, never internal tiers, and a short journey
-    expect(screen.getByTestId('trace-status-badge')).not.toHaveTextContent(/urgent/i);
+    expect(screen.getByTestId('trace-freshness')).not.toHaveTextContent(/urgent/i);
+    // Audit P0-3: freshness is the first, largest fact (3 days left)
+    expect(screen.getByTestId('trace-freshness')).toHaveAttribute('data-tone', 'soon');
+    expect(screen.getByTestId('trace-freshness-title')).toHaveTextContent('Use within 3 days');
     expect(screen.getByTestId('trace-journey')).toHaveTextContent('Collected from Lansdowne');
     expect(screen.getByTestId('trace-journey')).toHaveTextContent('Quality check: passed');
 
@@ -134,7 +139,9 @@ describe('PublicTracePage & LegacyTracePage (Phase 7 Part C & D)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('trace-batch-code')).toHaveTextContent('TX-DISPATCHED-001');
     });
-    expect(screen.getByTestId('trace-status-badge')).toHaveTextContent(/Dispatched/i);
+    // A dispatched pack still shows its freshness, worked out from the best-before date
+    expect(screen.getByTestId('trace-freshness-title')).toHaveTextContent('Use within 3 days');
+    expect(screen.getByTestId('trace-journey')).toHaveTextContent(/Dispatched to the seller/i);
     u1();
 
     // 2. EXCEPTION batch (corrupted/missing date -> expiryDate is null)
@@ -142,6 +149,8 @@ describe('PublicTracePage & LegacyTracePage (Phase 7 Part C & D)', () => {
       ...SAMPLE_PUBLIC_TRACE,
       batchCode: 'TX-EXCEPTION-001',
       status: 'EXCEPTION',
+      freshness: null,
+      daysUntilExpiry: null,
       expiryDate: null as unknown as string
     };
     vi.spyOn(Endpoints, 'fetchPublicTrace').mockResolvedValueOnce(exceptionBatch);
@@ -150,10 +159,39 @@ describe('PublicTracePage & LegacyTracePage (Phase 7 Part C & D)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('trace-batch-code')).toHaveTextContent('TX-EXCEPTION-001');
     });
-    expect(screen.getByTestId('trace-status-badge')).toHaveTextContent(/Best-before date not recorded/i);
-    // Expiry date rendered as the empty-value text
-    expect(screen.getByTestId('trace-expiry-date')).toHaveTextContent('Not recorded');
+    expect(screen.getByTestId('trace-freshness-title')).toHaveTextContent(/Best-before date not recorded/i);
+    expect(screen.getByTestId('trace-freshness')).toHaveTextContent('Check the date printed on the pack.');
+    expect(screen.queryByTestId('trace-expiry-date')).toBeNull();
     u2();
+  });
+
+  it('shows an unmissable expired banner, and lets an active recall take its place', async () => {
+    vi.spyOn(Endpoints, 'recordPublicScan').mockResolvedValue(undefined);
+    vi.spyOn(Endpoints, 'fetchPublicTrace').mockResolvedValueOnce({
+      ...SAMPLE_PUBLIC_TRACE,
+      batchCode: 'TX-EXPIRED-001',
+      expiryDate: '2026-10-07',
+      status: 'DISPATCHED',
+      freshness: 'EXPIRED',
+      daysUntilExpiry: 0
+    });
+    const { unmount } = renderTracePage('/trace/t/token-expired.tag');
+    await waitFor(() => {
+      expect(screen.getByTestId('trace-batch-code')).toHaveTextContent('TX-EXPIRED-001');
+    });
+    expect(screen.getByTestId('trace-freshness')).toHaveAttribute('data-tone', 'expired');
+    expect(screen.getByTestId('trace-freshness-title')).toHaveTextContent('Expired. Do not consume.');
+    expect(screen.getByTestId('trace-expiry-date')).toHaveTextContent('Oct 7, 2026');
+    unmount();
+
+    vi.spyOn(Endpoints, 'fetchPublicTrace').mockResolvedValueOnce({
+      ...SAMPLE_PUBLIC_TRACE,
+      batchCode: 'TX-RECALL-001',
+      recall: { recallCode: 'RC-2026-001', message: 'Do not eat this honey.', startedAt: '2026-10-06T10:00:00Z' }
+    });
+    renderTracePage('/trace/t/token-recall.tag');
+    expect(await screen.findByTestId('trace-recall-alert')).toHaveTextContent('Do not eat this honey.');
+    expect(screen.queryByTestId('trace-freshness')).toBeNull();
   });
 
   it('renders trace data without quality check or note when they are null', async () => {

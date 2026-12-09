@@ -149,11 +149,6 @@
   color: var(--text-primary);
 }
 
-.statusLine {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
 .subSection {
   display: flex;
   flex-direction: column;
@@ -275,6 +270,58 @@
 }
 
 /* Recall centre: shown above everything else while an open recall covers this batch */
+/* Freshness banner: the first thing a shopper reads (audit P0-3) */
+.freshness {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--status-neutral-border);
+  background: var(--status-neutral-bg);
+  color: var(--status-neutral-text);
+}
+
+.freshness p {
+  margin: 0;
+}
+
+.freshnessIcon {
+  flex-shrink: 0;
+}
+
+.freshnessTitle {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xl);
+  line-height: 1.25;
+}
+
+.freshnessDate {
+  font-weight: 600;
+}
+
+.freshnessGood {
+  border-color: var(--status-success-border);
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+}
+
+.freshnessSoon {
+  border-color: var(--status-urgent-border);
+  background: var(--status-urgent-bg);
+  color: var(--status-urgent-text);
+}
+
+.freshnessExpired {
+  border-color: var(--status-danger-border);
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+}
+
+.freshnessUnknown {
+  border-color: var(--status-neutral-border);
+}
+
 .recallAlert {
   display: flex;
   gap: var(--space-3);

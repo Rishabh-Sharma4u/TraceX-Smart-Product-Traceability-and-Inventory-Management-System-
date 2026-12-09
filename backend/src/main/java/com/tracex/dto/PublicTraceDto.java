@@ -23,6 +23,15 @@ public class PublicTraceDto {
     private LocalDate expiryDate;
 
     private String status;
+    /**
+     * Shopper freshness from the best-before date alone, also for dispatched packs (UI fix wave 1):
+     * READY, WARNING, URGENT or EXPIRED, or null when no best-before date is recorded.
+     */
+    @Schema(nullable = true, allowableValues = {"READY", "WARNING", "URGENT", "EXPIRED"})
+    private String freshness;
+    /** Whole days from today to the best-before date (0 or less once expired), or null with no date. */
+    @Schema(nullable = true)
+    private Long daysUntilExpiry;
     private QualityCheckPublicDto qualityCheck;
     private String traceabilityNote;
 
@@ -85,6 +94,10 @@ public class PublicTraceDto {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getFreshness() { return freshness; }
+    public void setFreshness(String freshness) { this.freshness = freshness; }
+    public Long getDaysUntilExpiry() { return daysUntilExpiry; }
+    public void setDaysUntilExpiry(Long daysUntilExpiry) { this.daysUntilExpiry = daysUntilExpiry; }
 
     public QualityCheckPublicDto getQualityCheck() { return qualityCheck; }
     public void setQualityCheck(QualityCheckPublicDto qualityCheck) { this.qualityCheck = qualityCheck; }

@@ -20,6 +20,9 @@ public interface UserRepository extends MongoRepository<User, String> {
 
     Optional<User> findByEmailIgnoreCase(String email);
 
+    /** Emails are stored in lower case and are not a unique key: sign-in uses this to refuse shared addresses. */
+    List<User> findAllByEmail(String email);
+
     Optional<User> findByGoogleEmail(String googleEmail);
 
     boolean existsByEmailIgnoreCase(String email);

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BatchesPage } from './BatchesPage';
@@ -12,6 +12,7 @@ import * as AuthCtx from '../../auth/AuthContext';
 import * as Endpoints from '../../api/endpoints';
 import { ApiError } from '../../api/client';
 import type { BatchDetailDto, BatchSummaryDto, UserSummaryDto } from '../../api/types';
+import { todayBusinessDate } from '../../lib/dates';
 
 const SAMPLE_BATCHES: BatchSummaryDto[] = [
   {
@@ -207,10 +208,19 @@ describe('BatchesPage, ArchivedBatchesPage, CreateBatchDialog, and DispatchDialo
       }
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('create-batch-product-select')).toHaveValue('p-1');
-    });
+    // Nothing is pre-filled except today's pack date
+    const productSelect = screen.getByTestId('create-batch-product-select');
+    expect(productSelect).toHaveValue('');
+    expect(screen.getByTestId('create-batch-quantity')).toHaveValue(null);
+    expect(screen.getByTestId('create-batch-unit')).toHaveValue('');
+    expect(screen.getByTestId('create-batch-yield')).toHaveValue(null);
+    expect(screen.getByTestId('create-batch-pack-date')).toHaveValue(todayBusinessDate());
 
+    await within(productSelect).findByRole('option', { name: /Organic Forest Honey/ });
+    fireEvent.change(productSelect, { target: { value: 'p-1' } });
+    fireEvent.change(screen.getByTestId('create-batch-quantity'), { target: { value: '150' } });
+    fireEvent.change(screen.getByTestId('create-batch-unit'), { target: { value: 'Kg' } });
+    fireEvent.change(screen.getByTestId('create-batch-yield'), { target: { value: '85' } });
     fireEvent.change(screen.getByTestId('create-batch-lot-code'), {
       target: { value: 'LOT-2026-777' }
     });
@@ -252,6 +262,40 @@ describe('BatchesPage, ArchivedBatchesPage, CreateBatchDialog, and DispatchDialo
     expect(onCreated).toHaveBeenCalledWith(
       expect.objectContaining({ batchCode: 'TX-2026-10-099' })
     );
+  });
+
+  it('checks CreateBatchDialog in the browser and sends nothing while fields are missing', async () => {
+    vi.spyOn(Endpoints, 'fetchProducts').mockResolvedValue([
+      { id: 'p-1', sku: 'OFH-500', productName: 'Organic Forest Honey', category: 'Honey' }
+    ]);
+    const createSpy = vi.spyOn(Endpoints, 'createBatch');
+
+    renderWithProviders(<CreateBatchDialog open onClose={vi.fn()} />, {
+      id: 'u-fm',
+      name: '[DEMO] Factory Manager',
+      username: 'factory_mgr',
+      email: 'factory_mgr@tracex.demo',
+      role: 'factory-manager',
+      superAdmin: false,
+      active: true
+    });
+
+    fireEvent.click(screen.getByTestId('create-batch-submit-btn'));
+
+    expect(await screen.findByText('Choose a product.')).toBeInTheDocument();
+    expect(screen.getByText('Enter a whole number of 1 or more.')).toBeInTheDocument();
+    expect(screen.getByText('Choose a unit.')).toBeInTheDocument();
+    expect(screen.getByText('Enter a yield between 0 and 100.')).toBeInTheDocument();
+    expect(screen.getByText("Enter the farmer's name.")).toBeInTheDocument();
+    expect(screen.queryByText(/must not be blank|Validation failed/)).toBeNull();
+    expect(createSpy).not.toHaveBeenCalled();
+
+    // A pack date in the future and an expiry before it are refused too
+    fireEvent.change(screen.getByTestId('create-batch-pack-date'), { target: { value: '2999-01-01' } });
+    fireEvent.change(screen.getByTestId('create-batch-expiry-date'), { target: { value: '2998-01-01' } });
+    fireEvent.click(screen.getByTestId('create-batch-submit-btn'));
+    expect(await screen.findByText('The pack date cannot be later than today.')).toBeInTheDocument();
+    expect(createSpy).not.toHaveBeenCalled();
   });
 
   it('handles DispatchDialog out-of-order FEFO override, FLAGGED advisory, and server errors', async () => {

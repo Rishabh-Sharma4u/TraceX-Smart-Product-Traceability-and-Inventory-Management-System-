@@ -233,7 +233,7 @@ public class UserService {
         }
 
         // Email OTP
-        emailService.sendActivationOtpEmail(savedUser.getEmail(), savedUser.getName(), rawOtp);
+        emailService.sendActivationOtpEmail(savedUser.getEmail(), savedUser.getName(), savedUser.getUsername(), rawOtp);
 
         auditService.record(savedUser, "USER_ACTIVATED_PENDING_OTP", "USER", savedUser.getId(),
                 "User account registered with username " + derivedUsername + "; activation OTP dispatched");
@@ -307,7 +307,7 @@ public class UserService {
                 user.setUpdatedAt(clock.instant());
                 userRepository.save(user);
 
-                emailService.sendActivationOtpEmail(user.getEmail(), user.getName(), rawOtp);
+                emailService.sendActivationOtpEmail(user.getEmail(), user.getName(), user.getUsername(), rawOtp);
             }
         }
     }

@@ -4,6 +4,8 @@ Thank you for registering your password. Use the following 6-digit verification 
 
 %OTP_CODE%
 
+Your TraceX username is %USERNAME%. Sign in with it or with this email address.
+
 This verification code is valid for 10 minutes. If you did not initiate this request, please disregard this message.
 
 TraceX Smart Product Traceability and Inventory Management System

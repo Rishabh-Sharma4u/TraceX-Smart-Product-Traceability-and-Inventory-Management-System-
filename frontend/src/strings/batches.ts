@@ -56,5 +56,51 @@ export const BATCH_STRINGS = {
     errorTitle: 'Could not load archived batches',
     loading: 'Loading archived batches'
   },
-  allStatuses: 'All'
+  allStatuses: 'All',
+  /* Create batch dialog: every field starts empty except the pack date, which starts at today */
+  create: {
+    title: 'Create batch',
+    description: 'Record a new batch. TraceX gives it a code like TX-2026-12-013.',
+    product: 'Product',
+    productPlaceholder: 'Choose a product',
+    packDate: 'Pack date',
+    expiryDate: 'Expiry date (optional)',
+    expiryHint: 'Leave blank to work it out from the product shelf life.',
+    quantity: 'Quantity produced',
+    unit: 'Unit',
+    unitPlaceholder: 'Choose a unit',
+    yieldPercent: 'Yield (%)',
+    lotCode: 'Source lot code',
+    lotCodePlaceholder: 'e.g. LOT-2026-101',
+    farmerName: 'Farmer name',
+    farmerNamePlaceholder: 'e.g. Ramesh Negi',
+    village: 'Village',
+    villagePlaceholder: 'e.g. Lansdowne',
+    note: 'Note shown to shoppers (optional)',
+    noteHint: 'Appears on the public QR page. Keep internal details out of it.',
+    notePlaceholder: 'Harvest conditions or how it was made',
+    cancel: 'Cancel',
+    submit: 'Create batch',
+    close: 'Close',
+    viewBatch: (code: string) => `View batch ${code}`,
+    createdTitle: 'Batch created',
+    createdCode: 'Batch code:',
+    createdProduct: 'Product:',
+    createdExpiry: 'Best before:',
+    toastBody: (code: string) => `Its code is ${code}.`,
+    failed: 'Could not create the batch.',
+    errors: {
+      product: 'Choose a product.',
+      packDate: 'Enter the pack date.',
+      packDateFuture: 'The pack date cannot be later than today.',
+      expiryBeforePack: 'The expiry date must be after the pack date.',
+      quantity: 'Enter a whole number of 1 or more.',
+      unit: 'Choose a unit.',
+      yieldPercent: 'Enter a yield between 0 and 100.',
+      lotCode: 'Enter the source lot code.',
+      farmerName: "Enter the farmer's name.",
+      village: 'Enter the village.',
+      tooLong: (max: number) => `Keep this under ${max} characters.`
+    }
+  }
 } as const;

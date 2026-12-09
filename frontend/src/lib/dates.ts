@@ -49,6 +49,12 @@ export function parseBusinessDateParts(
   return { year, month, day };
 }
 
+/** Today's calendar day in the user's own time zone, as "YYYY-MM-DD". */
+export function todayBusinessDate(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 export function isValidBusinessDate(value: string | null | undefined): value is string {
   return parseBusinessDateParts(value) !== null;
 }

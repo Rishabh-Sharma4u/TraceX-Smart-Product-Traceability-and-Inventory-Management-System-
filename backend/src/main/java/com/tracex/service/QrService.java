@@ -112,6 +112,12 @@ public class QrService {
         dto.setPackDate(batch.getPackDate());
         dto.setExpiryDate(expiryDate);
         dto.setStatus(status);
+        // The shopper banner needs freshness even for dispatched packs, which is where shoppers scan them
+        if (expiryDate != null) {
+            long days = BatchFreshness.calculateDaysUntilExpiry(expiryDate, clock);
+            dto.setFreshness(BatchFreshness.computeTier(days));
+            dto.setDaysUntilExpiry(days);
+        }
 
         if (batch.getQualityCheck() != null) {
             dto.setQualityCheck(new PublicTraceDto.QualityCheckPublicDto(

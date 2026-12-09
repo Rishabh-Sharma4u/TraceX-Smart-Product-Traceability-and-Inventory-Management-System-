@@ -12,15 +12,14 @@ export const TRACE_STRINGS = {
   origin: 'From',
   productCode: 'Product code',
   notRecorded: 'Not recorded',
-  /** Shopper wording for the server's freshness status. */
-  status: {
-    READY: 'Fresh',
-    WARNING: 'Best used soon',
-    URGENT: 'Best used within a few days',
-    EXPIRED: 'Past its best-before date',
-    DISPATCHED: 'Dispatched to the seller',
-    EXCEPTION: 'Best-before date not recorded'
-  } as Record<string, string>,
+  /** The banner at the top of the page, worked out from the best-before date (also for dispatched packs). */
+  freshness: {
+    good: 'Fresh',
+    soon: (days: number) => (days === 1 ? 'Use within 1 day' : `Use within ${days} days`),
+    expired: 'Expired. Do not consume.',
+    unknown: 'Best-before date not recorded',
+    unknownBody: 'Check the date printed on the pack.'
+  },
   journeyTitle: 'Where this batch has been',
   journeyLabel: 'Batch journey',
   steps: {

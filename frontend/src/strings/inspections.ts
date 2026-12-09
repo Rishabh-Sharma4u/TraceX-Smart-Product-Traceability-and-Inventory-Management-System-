@@ -44,12 +44,14 @@ export const INSPECTION_STRINGS = {
     batch: 'Batch',
     batchPlaceholder: 'Choose a batch',
     verdict: 'Verdict',
+    verdictPlaceholder: 'Choose a verdict',
     verdicts: {
       PASSED: 'Passed: cleared for dispatch',
       FLAGGED: 'Flagged: can ship with a quality note',
       FAILED: 'Failed: the batch goes on hold'
     },
     rating: 'Rating',
+    ratingPlaceholder: 'Choose a rating',
     ratings: {
       '5': '5: Excellent',
       '4': '4: Good',
@@ -58,7 +60,7 @@ export const INSPECTION_STRINGS = {
       '1': '1: Unacceptable'
     } as Record<string, string>,
     checklist: 'Checklist',
-    checklistHint: 'Mark each check. Notes are optional, up to 200 characters.',
+    checklistHint: 'Answer every check: Pass, Fail or Not checked. Notes are optional, up to 200 characters.',
     pass: 'Pass',
     fail: 'Fail',
     notChecked: 'Not checked',
@@ -69,6 +71,13 @@ export const INSPECTION_STRINGS = {
     findingsPlaceholder: 'What you saw or measured',
     recommendation: 'Recommendation',
     recommendationPlaceholder: 'What should happen to this batch',
+    missingIntro: 'Still to answer:',
+    missing: {
+      batch: 'batch',
+      verdict: 'verdict',
+      rating: 'rating',
+      checks: (n: number) => (n === 1 ? '1 check' : `${n} checks`)
+    },
     cancel: 'Cancel',
     submit: 'Save inspection',
     successTitle: 'Inspection recorded',

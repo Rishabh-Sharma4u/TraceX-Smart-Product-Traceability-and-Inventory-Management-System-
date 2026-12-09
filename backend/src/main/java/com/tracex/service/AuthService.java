@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -30,7 +31,7 @@ public class AuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
-    private static final String GENERIC_AUTH_ERROR = "Invalid username or password";
+    private static final String GENERIC_AUTH_ERROR = "Incorrect email, username or password";
 
     @Value("${tracex.rate-limit.login:10}")
     private int maxLoginAttempts = 10;
@@ -69,8 +70,16 @@ public class AuthService {
             throw new RateLimitException("Too many login attempts. Please try again later.");
         }
 
-        String username = request.getUsername().toLowerCase().trim();
-        Optional<User> userOpt = userRepository.findByUsername(username);
+        // One field takes either the username or the email address (usernames never contain @)
+        String identifier = request.getUsername().toLowerCase().trim();
+        Optional<User> userOpt = userRepository.findByUsername(identifier);
+        if (userOpt.isEmpty() && identifier.contains("@")) {
+            List<User> byEmail = userRepository.findAllByEmail(identifier).stream()
+                    .filter(u -> !u.isDeleted())
+                    .toList();
+            // Emails are not a unique key, so an address shared by two live accounts signs in neither
+            userOpt = byEmail.size() == 1 ? Optional.of(byEmail.get(0)) : Optional.empty();
+        }
 
         // Unknown or deleted users receive identical response to wrong password
         if (userOpt.isEmpty() || userOpt.get().isDeleted()) {
@@ -113,7 +122,7 @@ public class AuthService {
         Optional<User> userOpt = userRepository.findByGoogleEmail(identity.email());
         if (userOpt.isEmpty() || userOpt.get().isDeleted()) {
             throw new ApiException(ErrorCode.AUTH_GOOGLE_NOT_LINKED,
-                    "No TraceX account is linked to this Google account. Sign in with your username and password, then link Google on the Profile page.",
+                    "No TraceX account is linked to this Google account. Sign in with your email or username and password, then link Google on the Profile page.",
                     HttpStatus.FORBIDDEN);
         }
         User user = userOpt.get();

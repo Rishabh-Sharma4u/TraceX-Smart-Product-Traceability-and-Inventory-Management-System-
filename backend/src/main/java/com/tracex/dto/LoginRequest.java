@@ -4,10 +4,10 @@ import jakarta.validation.constraints.NotBlank;
 
 public class LoginRequest {
 
-    @NotBlank(message = "Username is required")
+    @NotBlank(message = "Enter your email or username")
     private String username;
 
-    @NotBlank(message = "Password is required")
+    @NotBlank(message = "Enter your password")
     private String password;
 
     public LoginRequest() {

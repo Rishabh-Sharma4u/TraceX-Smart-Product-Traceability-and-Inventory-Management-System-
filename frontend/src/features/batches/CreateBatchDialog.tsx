@@ -6,6 +6,12 @@ import { ApiError } from '../../api/client';
 import { createBatch, fetchProducts } from '../../api/endpoints';
 import type { BatchDetailDto } from '../../api/types';
 import { Button, Dialog, Field, Input, Select, Textarea, useToast } from '../../components/ui';
+import { formatBusinessDate, isValidBusinessDate, todayBusinessDate } from '../../lib/dates';
+import { focusFirstInvalid } from '../../lib/forms';
+import { BATCH_STRINGS } from '../../strings/batches';
+
+const S = BATCH_STRINGS.create;
+const FORM_ID = 'create-batch-form';
 
 export interface CreateBatchDialogProps {
   open: boolean;
@@ -25,12 +31,13 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
     enabled: open
   });
 
+  // No demo values: every field starts empty, and the pack date starts at today (set when the dialog opens)
   const [productId, setProductId] = useState('');
-  const [packDate, setPackDate] = useState('2026-10-06');
+  const [packDate, setPackDate] = useState(() => todayBusinessDate());
   const [expiryDate, setExpiryDate] = useState('');
-  const [quantityProduced, setQuantityProduced] = useState('150');
-  const [unit, setUnit] = useState('Kg');
-  const [yieldPercent, setYieldPercent] = useState('85');
+  const [quantityProduced, setQuantityProduced] = useState('');
+  const [unit, setUnit] = useState('');
+  const [yieldPercent, setYieldPercent] = useState('');
   const [sourceLotCode, setSourceLotCode] = useState('');
   const [farmerName, setFarmerName] = useState('');
   const [village, setVillage] = useState('');
@@ -41,35 +48,57 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
   const [createdBatch, setCreatedBatch] = useState<BatchDetailDto | null>(null);
 
   useEffect(() => {
-    if (open && productsQuery.data && productsQuery.data.length > 0 && !productId) {
-      setProductId(productsQuery.data[0]?.id ?? '');
-    }
-  }, [open, productsQuery.data, productId]);
-
-  useEffect(() => {
-    if (!open) {
-      setServerError(null);
-      setFieldErrors({});
-      setCreatedBatch(null);
+    if (open) {
+      setProductId('');
+      setPackDate(todayBusinessDate());
+      setExpiryDate('');
+      setQuantityProduced('');
+      setUnit('');
+      setYieldPercent('');
       setSourceLotCode('');
       setFarmerName('');
       setVillage('');
       setTraceabilityNote('');
-      setExpiryDate('');
+      setServerError(null);
+      setFieldErrors({});
+      setCreatedBatch(null);
     }
   }, [open]);
 
+  /** Mirrors the server rules (BatchCreateDto) so most mistakes are caught before sending. */
+  const validate = (): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    const today = todayBusinessDate();
+    if (!productId) errors.productId = S.errors.product;
+    if (!isValidBusinessDate(packDate)) errors.packDate = S.errors.packDate;
+    else if (packDate > today) errors.packDate = S.errors.packDateFuture;
+    if (expiryDate && isValidBusinessDate(packDate) && isValidBusinessDate(expiryDate) && expiryDate <= packDate) {
+      errors.expiryDate = S.errors.expiryBeforePack;
+    }
+    const qty = Number(quantityProduced);
+    if (!quantityProduced.trim() || !Number.isInteger(qty) || qty < 1) errors.quantityProduced = S.errors.quantity;
+    if (!unit) errors.unit = S.errors.unit;
+    const yld = Number(yieldPercent);
+    if (!yieldPercent.trim() || Number.isNaN(yld) || yld < 0 || yld > 100) errors.yieldPercent = S.errors.yieldPercent;
+    if (!sourceLotCode.trim()) errors.sourceLotCode = S.errors.lotCode;
+    else if (sourceLotCode.trim().length > 100) errors.sourceLotCode = S.errors.tooLong(100);
+    if (!farmerName.trim()) errors.farmerName = S.errors.farmerName;
+    else if (farmerName.trim().length > 200) errors.farmerName = S.errors.tooLong(200);
+    if (!village.trim()) errors.village = S.errors.village;
+    else if (village.trim().length > 200) errors.village = S.errors.tooLong(200);
+    if (traceabilityNote.trim().length > 2000) errors.traceabilityNote = S.errors.tooLong(2000);
+    return errors;
+  };
+
   const mutation = useMutation({
     mutationFn: async () => {
-      const qty = Number.parseInt(quantityProduced, 10);
-      const yld = Number.parseFloat(yieldPercent);
       return createBatch({
         productId: productId.trim(),
         packDate: packDate.trim(),
         ...(expiryDate.trim() ? { expiryDate: expiryDate.trim() } : {}),
-        quantityProduced: Number.isNaN(qty) ? 0 : qty,
+        quantityProduced: Number(quantityProduced),
         unit: unit.trim(),
-        yieldPercent: Number.isNaN(yld) ? 0 : yld,
+        yieldPercent: Number(yieldPercent),
         sourceLotCode: sourceLotCode.trim(),
         farmerName: farmerName.trim(),
         village: village.trim(),
@@ -88,8 +117,8 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
       ]);
 
       pushToast({
-        title: 'Batch created',
-        description: `Generated batch code ${res.data.batchCode ?? ''}.`,
+        title: S.createdTitle,
+        description: S.toastBody(res.data.batchCode ?? ''),
         variant: 'success'
       });
 
@@ -105,8 +134,9 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
           mapped[fe.field] = fe.message;
         }
         setFieldErrors(mapped);
+        focusFirstInvalid(FORM_ID);
       } else {
-        setServerError(err instanceof Error ? err.message : 'Unable to create batch.');
+        setServerError(err instanceof Error ? err.message : S.failed);
       }
     }
   });
@@ -115,7 +145,12 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
     e.preventDefault();
     if (mutation.isPending) return;
     setServerError(null);
-    setFieldErrors({});
+    const errors = validate();
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      focusFirstInvalid(FORM_ID);
+      return;
+    }
     mutation.mutate();
   };
 
@@ -125,18 +160,18 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
       onClose={() => {
         if (!mutation.isPending) onClose();
       }}
-      title="Create batch"
-      description="Register a new batch with provenance metadata. The server allocates an atomic TX-YYYY-MM-NNN code."
+      title={S.title}
+      description={S.description}
       actions={
         createdBatch ? (
           <>
             <Button variant="secondary" onClick={onClose} data-testid="create-batch-done-btn">
-              Close
+              {S.close}
             </Button>
             {createdBatch.id ? (
               <Link to={`/batches/${createdBatch.id}`} onClick={onClose}>
                 <Button variant="primary" data-testid="view-created-batch-btn">
-                  View Batch {createdBatch.batchCode}
+                  {S.viewBatch(createdBatch.batchCode ?? '')}
                 </Button>
               </Link>
             ) : null}
@@ -149,17 +184,17 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
               disabled={mutation.isPending}
               data-testid="create-batch-cancel-btn"
             >
-              Cancel
+              {S.cancel}
             </Button>
             <Button
               variant="primary"
               type="submit"
-              form="create-batch-form"
+              form={FORM_ID}
               isLoading={mutation.isPending}
               disabled={mutation.isPending}
               data-testid="create-batch-submit-btn"
             >
-              Create Batch
+              {S.submit}
             </Button>
           </>
         )
@@ -172,18 +207,18 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
           data-testid="created-batch-banner"
         >
           <div>
-            Batch created and persisted. Allocated code:{' '}
+            {S.createdCode}{' '}
             <strong className={coreStyles.monoCode} data-testid="created-batch-code">
               {createdBatch.batchCode}
             </strong>
           </div>
           <div>
-            Product: <strong>{createdBatch.productName}</strong> ({createdBatch.sku}), Expiry:{' '}
-            <strong>{createdBatch.expiryDate}</strong>
+            {S.createdProduct} <strong>{createdBatch.productName}</strong> ({createdBatch.sku}). {S.createdExpiry}{' '}
+            <strong>{formatBusinessDate(createdBatch.expiryDate)}</strong>
           </div>
         </div>
       ) : (
-        <form id="create-batch-form" onSubmit={handleSubmit} className={coreStyles.pageStack} noValidate>
+        <form id={FORM_ID} onSubmit={handleSubmit} className={coreStyles.pageStack} noValidate>
           {serverError ? (
             <div
               className={`${coreStyles.alertBanner} ${coreStyles.alertDanger}`}
@@ -194,14 +229,14 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
             </div>
           ) : null}
 
-          <Field label="Product" required error={fieldErrors.productId}>
+          <Field label={S.product} required error={fieldErrors.productId}>
             <Select
               value={productId}
               onChange={(e) => setProductId(e.target.value)}
               disabled={mutation.isPending || productsQuery.isPending}
               data-testid="create-batch-product-select"
             >
-              <option value="">Select a product…</option>
+              <option value="">{S.productPlaceholder}</option>
               {(productsQuery.data ?? []).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.productName} ({p.sku})
@@ -211,9 +246,10 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
           </Field>
 
           <div className={coreStyles.twoColumnGrid}>
-            <Field label="Pack date" required error={fieldErrors.packDate}>
+            <Field label={S.packDate} required error={fieldErrors.packDate}>
               <Input
                 type="date"
+                max={todayBusinessDate()}
                 value={packDate}
                 onChange={(e) => setPackDate(e.target.value)}
                 disabled={mutation.isPending}
@@ -221,11 +257,7 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
               />
             </Field>
 
-            <Field
-              label="Expiry date (optional)"
-              hint="Leave blank to calculate from product shelf life."
-              error={fieldErrors.expiryDate}
-            >
+            <Field label={S.expiryDate} hint={S.expiryHint} error={fieldErrors.expiryDate}>
               <Input
                 type="date"
                 value={expiryDate}
@@ -237,10 +269,12 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
           </div>
 
           <div className={coreStyles.threeColumnGrid}>
-            <Field label="Quantity produced" required error={fieldErrors.quantityProduced}>
+            <Field label={S.quantity} required error={fieldErrors.quantityProduced}>
               <Input
                 type="number"
                 min={1}
+                step={1}
+                inputMode="numeric"
                 value={quantityProduced}
                 onChange={(e) => setQuantityProduced(e.target.value)}
                 disabled={mutation.isPending}
@@ -248,13 +282,14 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
               />
             </Field>
 
-            <Field label="Unit" required error={fieldErrors.unit}>
+            <Field label={S.unit} required error={fieldErrors.unit}>
               <Select
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
                 disabled={mutation.isPending}
                 data-testid="create-batch-unit"
               >
+                <option value="">{S.unitPlaceholder}</option>
                 {UNIT_OPTIONS.map((u) => (
                   <option key={u} value={u}>
                     {u}
@@ -263,12 +298,13 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
               </Select>
             </Field>
 
-            <Field label="Yield (%)" required error={fieldErrors.yieldPercent}>
+            <Field label={S.yieldPercent} required error={fieldErrors.yieldPercent}>
               <Input
                 type="number"
                 step="0.1"
-                min={0.1}
+                min={0}
                 max={100}
+                inputMode="decimal"
                 value={yieldPercent}
                 onChange={(e) => setYieldPercent(e.target.value)}
                 disabled={mutation.isPending}
@@ -278,42 +314,42 @@ export function CreateBatchDialog({ open, onClose, onCreated }: CreateBatchDialo
           </div>
 
           <div className={coreStyles.threeColumnGrid}>
-            <Field label="Source lot code" required error={fieldErrors.sourceLotCode}>
+            <Field label={S.lotCode} required error={fieldErrors.sourceLotCode}>
               <Input
                 value={sourceLotCode}
                 onChange={(e) => setSourceLotCode(e.target.value)}
-                placeholder="e.g. LOT-2026-101"
+                placeholder={S.lotCodePlaceholder}
                 disabled={mutation.isPending}
                 data-testid="create-batch-lot-code"
               />
             </Field>
 
-            <Field label="Farmer name" required error={fieldErrors.farmerName}>
+            <Field label={S.farmerName} required error={fieldErrors.farmerName}>
               <Input
                 value={farmerName}
                 onChange={(e) => setFarmerName(e.target.value)}
-                placeholder="e.g. Ramesh Negi"
+                placeholder={S.farmerNamePlaceholder}
                 disabled={mutation.isPending}
                 data-testid="create-batch-farmer-name"
               />
             </Field>
 
-            <Field label="Village" required error={fieldErrors.village}>
+            <Field label={S.village} required error={fieldErrors.village}>
               <Input
                 value={village}
                 onChange={(e) => setVillage(e.target.value)}
-                placeholder="e.g. Lansdowne"
+                placeholder={S.villagePlaceholder}
                 disabled={mutation.isPending}
                 data-testid="create-batch-village"
               />
             </Field>
           </div>
 
-          <Field label="Traceability note (optional)" error={fieldErrors.traceabilityNote}>
+          <Field label={S.note} hint={S.noteHint} error={fieldErrors.traceabilityNote}>
             <Textarea
               value={traceabilityNote}
               onChange={(e) => setTraceabilityNote(e.target.value)}
-              placeholder="Harvest conditions, processing batch notes…"
+              placeholder={S.notePlaceholder}
               disabled={mutation.isPending}
               data-testid="create-batch-note"
             />

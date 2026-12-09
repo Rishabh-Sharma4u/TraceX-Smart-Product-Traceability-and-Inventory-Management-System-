@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FefoPage } from './FefoPage';
@@ -214,12 +214,14 @@ describe('FefoPage, InspectionsPage, and ProfilePage (Phase 6 Part D)', () => {
           packDate: '2026-04-01',
           expiryDate: '2026-10-10',
           status: 'URGENT'
-        }
+        },
+        { id: 'b-old', batchCode: 'TX-2026-09-009', productName: 'Old Honey', sku: 'OFH-500', status: 'EXPIRED' },
+        { id: 'b-gone', batchCode: 'TX-2026-09-010', productName: 'Shipped Honey', sku: 'OFH-500', status: 'DISPATCHED' }
       ],
-      total: 1,
+      total: 3,
       page: 1,
       limit: 100,
-      count: 1
+      count: 3
     });
     const createSpy = vi
       .spyOn(Endpoints, 'createInspection')
@@ -266,11 +268,27 @@ describe('FefoPage, InspectionsPage, and ProfilePage (Phase 6 Part D)', () => {
     expect(screen.getByTestId('inspection-readonly-detail')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
-    // Open Record Inspection dialog
+    // Open Record Inspection dialog: nothing is pre-selected or pre-answered
     fireEvent.click(screen.getByTestId('open-create-inspection-btn'));
-    await waitFor(() => {
-      expect(screen.getByTestId('inspection-batch-select')).toHaveValue('b-1');
-    });
+    const batchSelect = await screen.findByTestId('inspection-batch-select');
+    expect(batchSelect).toHaveValue('');
+    expect(screen.getByTestId('inspection-verdict-select')).toHaveValue('');
+    expect(screen.getByTestId('inspection-rating-select')).toHaveValue('');
+    expect(screen.getByTestId('checklist-pass-0')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('checklist-na-0')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('submit-inspection-btn')).toBeDisabled();
+    expect(screen.getByTestId('inspection-missing')).toHaveTextContent('Still to answer: batch, verdict, rating, 8 checks.');
+
+    await within(batchSelect).findByRole('option', { name: /TX-2026-10-001/ });
+    // Expired and dispatched batches are not offered
+    expect(within(batchSelect).queryByRole('option', { name: /TX-2026-09-009/ })).not.toBeInTheDocument();
+    expect(within(batchSelect).queryByRole('option', { name: /TX-2026-09-010/ })).not.toBeInTheDocument();
+    fireEvent.change(batchSelect, { target: { value: 'b-1' } });
+    fireEvent.change(screen.getByTestId('inspection-verdict-select'), { target: { value: 'PASSED' } });
+    fireEvent.change(screen.getByTestId('inspection-rating-select'), { target: { value: '4' } });
+    for (let i = 0; i < 8; i++) fireEvent.click(screen.getByTestId(`checklist-pass-${i}`));
+    expect(screen.queryByTestId('inspection-missing')).not.toBeInTheDocument();
+    expect(screen.getByTestId('submit-inspection-btn')).toBeEnabled();
 
     // Mark item 0 as Fail while verdict is PASSED -> server returns 422
     fireEvent.click(screen.getByTestId('checklist-fail-0'));
@@ -475,7 +493,9 @@ describe('Inspection assistant (AI phase)', () => {
     expect(screen.getByTestId('inspection-verdict-select')).toHaveValue('FLAGGED');
     expect(screen.getByTestId('inspection-rating-select')).toHaveValue('3');
     expect(screen.getByTestId('checklist-fail-0')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('checklist-na-2')).toHaveAttribute('aria-pressed', 'true');
+    // A check the notes do not cover stays unanswered for the inspector
+    expect(screen.getByTestId('checklist-na-2')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('inspection-missing')).toHaveTextContent('batch, 3 checks');
     expect(screen.getByTestId('inspection-findings-input')).toHaveValue('Three jars had broken seals.');
   });
 

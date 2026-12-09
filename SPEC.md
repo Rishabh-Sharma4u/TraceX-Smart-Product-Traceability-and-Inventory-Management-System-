@@ -685,7 +685,7 @@ All responses use `/api/v1/` prefix.
 
 | Method | Path | Auth | Min Role | Notes |
 |--------|------|------|----------|-------|
-| POST | /api/v1/auth/login | **public** | — | Returns `{token, user}` |
+| POST | /api/v1/auth/login | **public** | — | Returns `{token, user}`. The `username` field takes the username or the account email (case-insensitive; an email shared by two live accounts signs in neither). Every failure returns the same 401 "Incorrect email, username or password" (UI fix wave 1) |
 | POST | /api/v1/auth/request-access | **public** | — | Generic 200 with the same body even if the email already has a request or an account; nothing is stored in that case (anti-enumeration, Phase 8.2) |
 | POST | /api/v1/auth/activate | **public** | — | Invite token + password |
 | POST | /api/v1/auth/verify-otp | **public** | — | |

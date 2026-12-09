@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClipboardCheck, Eye, Plus, Sparkles } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -64,12 +64,19 @@ const VERDICT_OPTIONS = VERDICTS.map((v) => ({ value: v, label: STATUS_STRINGS[v
 
 interface ChecklistFormItem {
   label: string;
+  /** false until the inspector picks Pass, Fail or Not checked: nothing is pre-answered. */
+  answered: boolean;
   passed?: boolean | undefined;
   note: string;
 }
 
 function buildInitialChecklist(): ChecklistFormItem[] {
-  return FIXED_CHECKLIST_LABELS.map((label) => ({ label, passed: true, note: '' }));
+  return FIXED_CHECKLIST_LABELS.map((label) => ({ label, answered: false, note: '' }));
+}
+
+/** Expired and dispatched batches are not offered for a new inspection. */
+function isInspectable(b: BatchSummaryDto): boolean {
+  return b.status !== 'EXPIRED' && b.status !== 'DISPATCHED';
 }
 
 function verdictLabel(status: string | undefined): string {
@@ -110,8 +117,8 @@ export function InspectionsPage() {
 
   // Create form state
   const [batchId, setBatchId] = useState('');
-  const [verdict, setVerdict] = useState<Verdict>('PASSED');
-  const [rating, setRating] = useState('5');
+  const [verdict, setVerdict] = useState<Verdict | ''>('');
+  const [rating, setRating] = useState('');
   const [checklist, setChecklist] = useState<ChecklistFormItem[]>(buildInitialChecklist);
   const [findings, setFindings] = useState('');
   const [recommendation, setRecommendation] = useState('');
@@ -152,16 +159,9 @@ export function InspectionsPage() {
     enabled: createOpen
   });
 
-  useEffect(() => {
-    if (createOpen && batchesForSelectQuery.data?.data?.length && !batchId) {
-      setBatchId(batchesForSelectQuery.data.data.find((b) => !assignedElsewhere(b))?.id ?? '');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [createOpen, batchesForSelectQuery.data, batchId]);
-
   const resetCreateForm = () => {
-    setVerdict('PASSED');
-    setRating('5');
+    setVerdict('');
+    setRating('');
     setChecklist(buildInitialChecklist());
     setFindings('');
     setRecommendation('');
@@ -181,6 +181,8 @@ export function InspectionsPage() {
         setChecklist(
           draft.checklist.map((c, i) => ({
             label: FIXED_CHECKLIST_LABELS[i] ?? c.label ?? '',
+            // A check the notes do not cover stays unanswered for the inspector to decide
+            answered: c.passed === true || c.passed === false,
             passed: c.passed === true ? true : c.passed === false ? false : undefined,
             note: (c.note ?? '').slice(0, 200)
           }))
@@ -205,8 +207,8 @@ export function InspectionsPage() {
       }));
       return createInspection({
         batchId: batchId.trim(),
-        status: verdict,
-        rating: Number.isNaN(parsedRating) ? 3 : parsedRating,
+        status: verdict as Verdict,
+        rating: parsedRating,
         checklist: formattedChecklist,
         ...(findings.trim() ? { findings: findings.trim() } : {}),
         ...(recommendation.trim() ? { recommendation: recommendation.trim() } : {})
@@ -242,9 +244,17 @@ export function InspectionsPage() {
     }
   });
 
+  const unansweredChecks = checklist.filter((item) => !item.answered).length;
+  const missingAnswers: string[] = [
+    ...(batchId ? [] : [S.dialog.missing.batch]),
+    ...(verdict ? [] : [S.dialog.missing.verdict]),
+    ...(rating ? [] : [S.dialog.missing.rating]),
+    ...(unansweredChecks > 0 ? [S.dialog.missing.checks(unansweredChecks)] : [])
+  ];
+
   const handleCreateSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (createMutation.isPending) return;
+    if (createMutation.isPending || missingAnswers.length > 0) return;
     setServerError(null);
     setFieldErrors({});
     createMutation.mutate();
@@ -259,7 +269,7 @@ export function InspectionsPage() {
   const total = activeQuery.data?.total ?? 0;
   const assignedRows: BatchSummaryDto[] = assignedQuery.data?.data ?? [];
   const anyFilter = Boolean(statusFilter || from || to);
-  const verdictGuard = verdict === 'PASSED' && checklist.some((item) => item.passed === false);
+  const verdictGuard = verdict === 'PASSED' && checklist.some((item) => item.answered && item.passed === false);
 
   const openRecord = (forBatchId?: string) => {
     resetCreateForm();
@@ -582,7 +592,8 @@ export function InspectionsPage() {
               type="submit"
               form="create-inspection-form"
               isLoading={createMutation.isPending}
-              disabled={createMutation.isPending}
+              disabled={createMutation.isPending || missingAnswers.length > 0}
+              aria-describedby={missingAnswers.length > 0 ? 'inspection-missing' : undefined}
               data-testid="submit-inspection-btn"
             >
               {S.dialog.submit}
@@ -645,7 +656,7 @@ export function InspectionsPage() {
               data-testid="inspection-batch-select"
             >
               <option value="">{S.dialog.batchPlaceholder}</option>
-              {(batchesForSelectQuery.data?.data ?? []).map((b) => (
+              {(batchesForSelectQuery.data?.data ?? []).filter((b) => b.id === batchId || isInspectable(b)).map((b) => (
                 <option key={b.id} value={b.id} disabled={assignedElsewhere(b)}>
                   {b.batchCode}, {b.productName} ({b.sku})
                   {assignedElsewhere(b) ? `, ${A.otherInspector(b.inspectorAssignment?.name ?? '')}` : ''}
@@ -662,6 +673,7 @@ export function InspectionsPage() {
                 disabled={createMutation.isPending}
                 data-testid="inspection-verdict-select"
               >
+                <option value="">{S.dialog.verdictPlaceholder}</option>
                 {VERDICTS.map((v) => (
                   <option key={v} value={v}>
                     {S.dialog.verdicts[v]}
@@ -677,6 +689,7 @@ export function InspectionsPage() {
                 disabled={createMutation.isPending}
                 data-testid="inspection-rating-select"
               >
+                <option value="">{S.dialog.ratingPlaceholder}</option>
                 {['5', '4', '3', '2', '1'].map((r) => (
                   <option key={r} value={r}>
                     {S.dialog.ratings[r]}
@@ -697,9 +710,9 @@ export function InspectionsPage() {
                     <div className={coreStyles.triStateGroup} role="group" aria-label={item.label}>
                       <button
                         type="button"
-                        className={`${coreStyles.triBtn} ${item.passed === true ? coreStyles.triBtnPass : ''}`}
-                        aria-pressed={item.passed === true}
-                        onClick={() => updateChecklistItem(idx, { passed: true })}
+                        className={`${coreStyles.triBtn} ${item.answered && item.passed === true ? coreStyles.triBtnPass : ''}`}
+                        aria-pressed={item.answered && item.passed === true}
+                        onClick={() => updateChecklistItem(idx, { answered: true, passed: true })}
                         disabled={createMutation.isPending}
                         data-testid={`checklist-pass-${idx}`}
                       >
@@ -707,9 +720,9 @@ export function InspectionsPage() {
                       </button>
                       <button
                         type="button"
-                        className={`${coreStyles.triBtn} ${item.passed === false ? coreStyles.triBtnFail : ''}`}
-                        aria-pressed={item.passed === false}
-                        onClick={() => updateChecklistItem(idx, { passed: false })}
+                        className={`${coreStyles.triBtn} ${item.answered && item.passed === false ? coreStyles.triBtnFail : ''}`}
+                        aria-pressed={item.answered && item.passed === false}
+                        onClick={() => updateChecklistItem(idx, { answered: true, passed: false })}
                         disabled={createMutation.isPending}
                         data-testid={`checklist-fail-${idx}`}
                       >
@@ -717,9 +730,9 @@ export function InspectionsPage() {
                       </button>
                       <button
                         type="button"
-                        className={`${coreStyles.triBtn} ${item.passed === undefined ? coreStyles.triBtnNa : ''}`}
-                        aria-pressed={item.passed === undefined}
-                        onClick={() => updateChecklistItem(idx, { passed: undefined })}
+                        className={`${coreStyles.triBtn} ${item.answered && item.passed === undefined ? coreStyles.triBtnNa : ''}`}
+                        aria-pressed={item.answered && item.passed === undefined}
+                        onClick={() => updateChecklistItem(idx, { answered: true, passed: undefined })}
                         disabled={createMutation.isPending}
                         data-testid={`checklist-na-${idx}`}
                       >
@@ -765,6 +778,12 @@ export function InspectionsPage() {
               data-testid="inspection-recommendation-input"
             />
           </Field>
+
+          {missingAnswers.length > 0 ? (
+            <p id="inspection-missing" className={styles.hint} data-testid="inspection-missing">
+              {S.dialog.missingIntro} {missingAnswers.join(', ')}.
+            </p>
+          ) : null}
         </form>
       </Dialog>
 

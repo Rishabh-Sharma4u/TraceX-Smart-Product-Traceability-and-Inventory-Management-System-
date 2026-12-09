@@ -2337,6 +2337,10 @@ export interface components {
              */
             expiryDate?: string | null;
             status?: string;
+            /** @enum {string|null} */
+            freshness?: "READY" | "WARNING" | "URGENT" | "EXPIRED" | null;
+            /** Format: int64 */
+            daysUntilExpiry?: number | null;
             qualityCheck?: components["schemas"]["QualityCheckPublicDto"];
             traceabilityNote?: string;
             ingredients?: string | null;

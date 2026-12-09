@@ -177,7 +177,7 @@ public class PublicTraceAndScanTests {
 
         List<String> expectedKeys = List.of(
                 "batchCode", "productName", "sku", "village",
-                "packDate", "expiryDate", "status", "qualityCheck", "traceabilityNote",
+                "packDate", "expiryDate", "status", "freshness", "daysUntilExpiry", "qualityCheck", "traceabilityNote",
                 "ingredients", "allergens", "storageInstructions", "recall"
         );
         assertThat(fieldNames).containsExactlyInAnyOrderElementsOf(expectedKeys);
@@ -264,6 +264,29 @@ public class PublicTraceAndScanTests {
         // EXCEPTION: expiryDate is null
         Batch exceptionBatch = createTestBatch(baseDate.minusDays(10), null, "ACTIVE", null);
         assertStatus(exceptionBatch.getTraceToken(), "EXCEPTION", null);
+
+        // Shopper freshness ignores dispatch: a dispatched pack still says how fresh it is (UI fix wave 1)
+        assertFreshness(readyBatch.getTraceToken(), "READY", 45);
+        assertFreshness(urgentBatch.getTraceToken(), "URGENT", 3);
+        assertFreshness(expiredBatch.getTraceToken(), "EXPIRED", -1);
+        assertFreshness(dispatchedBatch.getTraceToken(), "READY", 45);
+        Batch dispatchedExpired = createTestBatch(baseDate.minusDays(20), baseDate, "DISPATCHED", null);
+        assertFreshness(dispatchedExpired.getTraceToken(), "EXPIRED", 0);
+        assertFreshness(exceptionBatch.getTraceToken(), null, null);
+    }
+
+    private void assertFreshness(String token, String expectedFreshness, Integer expectedDays) throws Exception {
+        MvcResult res = mockMvc.perform(get("/api/v1/qr/trace/t/" + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode data = objectMapper.readTree(res.getResponse().getContentAsString()).path("data");
+        if (expectedFreshness == null) {
+            assertThat(data.path("freshness").isNull()).isTrue();
+            assertThat(data.path("daysUntilExpiry").isNull()).isTrue();
+        } else {
+            assertThat(data.path("freshness").asText()).isEqualTo(expectedFreshness);
+            assertThat(data.path("daysUntilExpiry").asInt()).isEqualTo(expectedDays);
+        }
     }
 
     private void assertStatus(String token, String expectedStatus, LocalDate expectedExpiry) throws Exception {

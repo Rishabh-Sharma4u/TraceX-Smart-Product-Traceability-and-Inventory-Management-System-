@@ -51,13 +51,15 @@ public class SmtpEmailService implements EmailService {
     }
 
     @Override
-    public void sendActivationOtpEmail(String toEmail, String name, String rawOtp) {
+    public void sendActivationOtpEmail(String toEmail, String name, String username, String rawOtp) {
         String html = loadTemplate("templates/email/activation-otp.html")
                 .replace("%NAME%", name != null ? name : "User")
-                .replace("%OTP_CODE%", rawOtp);
+                .replace("%OTP_CODE%", rawOtp)
+                .replace("%USERNAME%", username != null ? username : "");
         String text = loadTemplate("templates/email/activation-otp.txt")
                 .replace("%NAME%", name != null ? name : "User")
-                .replace("%OTP_CODE%", rawOtp);
+                .replace("%OTP_CODE%", rawOtp)
+                .replace("%USERNAME%", username != null ? username : "");
 
         sendMimeEmail(toEmail, "TraceX Account Verification Code", text, html);
     }

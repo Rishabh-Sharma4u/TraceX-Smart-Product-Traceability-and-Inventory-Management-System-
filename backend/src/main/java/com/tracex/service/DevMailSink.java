@@ -65,13 +65,15 @@ public class DevMailSink implements EmailService {
     }
 
     @Override
-    public void sendActivationOtpEmail(String toEmail, String name, String rawOtp) {
+    public void sendActivationOtpEmail(String toEmail, String name, String username, String rawOtp) {
         String htmlTemplate = loadTemplate("templates/email/activation-otp.html")
                 .replace("%NAME%", name != null ? name : "User")
-                .replace("%OTP_CODE%", rawOtp);
+                .replace("%OTP_CODE%", rawOtp)
+                .replace("%USERNAME%", username != null ? username : "");
         String textTemplate = loadTemplate("templates/email/activation-otp.txt")
                 .replace("%NAME%", name != null ? name : "User")
-                .replace("%OTP_CODE%", rawOtp);
+                .replace("%OTP_CODE%", rawOtp)
+                .replace("%USERNAME%", username != null ? username : "");
 
         writeMessage("activation-otp", toEmail, "TraceX Account Verification Code", textTemplate, htmlTemplate, null, rawOtp);
     }
