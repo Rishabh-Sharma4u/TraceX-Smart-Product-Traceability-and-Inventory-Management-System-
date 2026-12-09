@@ -45,6 +45,8 @@ function mockAuth(user: UserSummaryDto) {
 describe('Dispatch brief (AI phase) and Google sign-in UI (Phase 11)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    // The brief remembers whether it was opened; every test starts with it closed
+    window.localStorage.clear();
   });
 
   afterEach(() => {
@@ -75,6 +77,11 @@ describe('Dispatch brief (AI phase) and Google sign-in UI (Phase 11)', () => {
     vi.spyOn(Endpoints, 'fetchAiStatus').mockResolvedValue({ enabled: false, providers: [] });
     const facts = vi.spyOn(Endpoints, 'fetchDispatchAdvice').mockResolvedValue({ ...ADVICE, aiNote: 'off' });
     render(<DispatchBriefPanel />, { wrapper });
+    // Wave 4: the brief starts as one line with the counts
+    expect(await screen.findByTestId('dispatch-brief-line')).toHaveTextContent('1 to ship next. 2 items need attention.');
+    expect(screen.queryByTestId('dispatch-brief-next')).toBeNull();
+    fireEvent.click(screen.getByTestId('dispatch-brief-toggle'));
+    expect(screen.getByTestId('dispatch-brief-toggle')).toHaveAttribute('aria-expanded', 'true');
     expect(await screen.findByTestId('dispatch-brief-next')).toHaveTextContent('TX-1');
     expect(screen.getByTestId('dispatch-brief-hold')).toHaveTextContent('TX-2');
     expect(facts).toHaveBeenCalledWith({ withAi: false });
@@ -98,6 +105,7 @@ describe('Dispatch brief (AI phase) and Google sign-in UI (Phase 11)', () => {
         : ADVICE
     );
     render(<DispatchBriefPanel />, { wrapper });
+    fireEvent.click(await screen.findByTestId('dispatch-brief-toggle'));
     fireEvent.click(await screen.findByTestId('dispatch-brief-ai-btn'));
     await waitFor(() => expect(advice).toHaveBeenCalledWith({ withAi: true, refresh: false }));
     expect(await screen.findByTestId('dispatch-brief-ai-summary')).toHaveTextContent('Ship TX-1 today');
@@ -112,6 +120,7 @@ describe('Dispatch brief (AI phase) and Google sign-in UI (Phase 11)', () => {
       opts?.withAi ? { ...ADVICE, aiNote: 'unavailable' } : ADVICE
     );
     render(<DispatchBriefPanel />, { wrapper });
+    fireEvent.click(await screen.findByTestId('dispatch-brief-toggle'));
     fireEvent.click(await screen.findByTestId('dispatch-brief-ai-btn'));
     expect(await screen.findByTestId('dispatch-brief-ai-note')).toHaveTextContent('did not answer');
     expect(screen.getByTestId('dispatch-brief-next')).toHaveTextContent('TX-1');

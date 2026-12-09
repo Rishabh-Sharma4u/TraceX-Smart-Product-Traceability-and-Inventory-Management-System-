@@ -204,8 +204,12 @@ describe('DashboardPage (Phase 6 Part D)', () => {
     expect(screen.getByTestId('action-expired')).toHaveTextContent('1');
     expect(screen.getByTestId('action-hold')).toHaveAttribute('href', '/inspections?verdict=FAILED');
     expect(screen.getByTestId('action-hold')).toHaveTextContent('1');
-    expect(screen.getByTestId('action-dispatched-today')).toHaveTextContent('1');
-    expect(screen.getByTestId('action-dispatched-today')).toHaveTextContent('2 dispatched in all');
+    // Wave 4: dispatched today moved into the stock summary line
+    expect(screen.queryByTestId('action-dispatched-today')).toBeNull();
+    expect(screen.getByTestId('stock-dispatched-today')).toHaveTextContent('1 today');
+    // Managers keep the overview: no role section, and the page does not repeat who is signed in
+    expect(screen.queryByTestId('dashboard-role-requests')).toBeNull();
+    expect(screen.queryByText(/Signed in as/)).toBeNull();
     expect(screen.getByRole('img', { name: '10 active batches by freshness' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('verify-session-btn'));
@@ -219,6 +223,7 @@ describe('DashboardPage (Phase 6 Part D)', () => {
       ...SAMPLE_SUMMARY,
       pendingAccessRequests: null
     });
+    vi.spyOn(Endpoints, 'fetchFefoQueue').mockResolvedValue({ queue: [], expired: [], exceptions: [] });
 
     renderDashboard({
       id: 'u2',
@@ -235,5 +240,112 @@ describe('DashboardPage (Phase 6 Part D)', () => {
     });
 
     expect(screen.queryByTestId('dashboard-pending-requests')).toBeNull();
+  });
+
+  it('shows administrators their access requests first', async () => {
+    vi.spyOn(Endpoints, 'fetchDashboardSummary').mockResolvedValue(SAMPLE_SUMMARY);
+    const { container } = renderDashboard({
+      id: 'u-admin',
+      name: '[DEMO] Administrator',
+      username: 'admin',
+      email: 'admin@tracex.demo',
+      role: 'admin',
+      superAdmin: false,
+      active: true
+    });
+
+    const panel = await screen.findByTestId('dashboard-role-requests');
+    expect(panel).toHaveTextContent('3 requests are waiting');
+    expect(screen.getByTestId('dashboard-pending-requests')).toHaveAttribute('href', '/team?tab=requests');
+    // The role section comes before the Needs action tiles, and the tile is not repeated
+    const ready = screen.getByTestId('dashboard-summary-ready');
+    expect(ready.firstElementChild).toBe(panel);
+    expect(screen.getAllByTestId('dashboard-pending-requests')).toHaveLength(1);
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it('shows quality inspectors the batches waiting for inspection, their own first', async () => {
+    vi.spyOn(Endpoints, 'fetchDashboardSummary').mockResolvedValue({ ...SAMPLE_SUMMARY, pendingAccessRequests: null });
+    vi.spyOn(Endpoints, 'fetchFefoQueue').mockResolvedValue({
+      queue: [
+        { rank: 1, id: 'b-open', batchCode: 'TX-OPEN', productName: 'Honey', sku: 'H', status: 'URGENT', daysUntilExpiry: 3 },
+        {
+          rank: 2,
+          id: 'b-mine',
+          batchCode: 'TX-MINE',
+          productName: 'Jam',
+          sku: 'J',
+          status: 'READY',
+          daysUntilExpiry: 40,
+          inspectorAssignment: { userId: 'u-insp', assignedAt: '2026-10-05T08:00:00Z' }
+        },
+        {
+          rank: 3,
+          id: 'b-other',
+          batchCode: 'TX-OTHER',
+          productName: 'Jam',
+          sku: 'J',
+          status: 'READY',
+          daysUntilExpiry: 41,
+          inspectorAssignment: { userId: 'someone-else', assignedAt: '2026-10-05T08:00:00Z' }
+        },
+        {
+          rank: 4,
+          id: 'b-done',
+          batchCode: 'TX-DONE',
+          productName: 'Jam',
+          sku: 'J',
+          status: 'READY',
+          daysUntilExpiry: 42,
+          qualityCheck: { status: 'PASSED', inspectedAt: '2026-10-04T08:00:00Z' }
+        }
+      ],
+      expired: [],
+      exceptions: []
+    });
+
+    renderDashboard({
+      id: 'u-insp',
+      name: '[DEMO] Quality Inspector',
+      username: 'inspector',
+      email: 'inspector@tracex.demo',
+      role: 'quality-inspector',
+      superAdmin: false,
+      active: true
+    });
+
+    expect(await screen.findByTestId('waiting-inspection-counts')).toHaveTextContent('1 assigned to you, 1 not assigned');
+    const items = screen.getAllByTestId(/^waiting-inspection-TX-/);
+    expect(items.map((el) => el.getAttribute('data-testid'))).toEqual(['waiting-inspection-TX-MINE', 'waiting-inspection-TX-OPEN']);
+    expect(items[0]).toHaveTextContent('Assigned to you');
+    expect(screen.getByRole('link', { name: 'Inspect TX-MINE' })).toHaveAttribute('href', '/inspections?inspect=b-mine');
+    expect(screen.queryByTestId('waiting-inspection-TX-OTHER')).toBeNull();
+    expect(screen.queryByTestId('waiting-inspection-TX-DONE')).toBeNull();
+  });
+
+  it('shows dispatch coordinators what is ready to ship first, and names held and recalled batches on one line', async () => {
+    vi.spyOn(Endpoints, 'fetchDashboardSummary').mockResolvedValue({
+      ...SAMPLE_SUMMARY,
+      pendingAccessRequests: null,
+      blockedFromQueue: [
+        { id: 'b-held', batchCode: 'TX-HELD', qualityCheck: { status: 'FAILED' } },
+        { id: 'b-rec', batchCode: 'TX-REC', recallHold: { recallCode: 'RC-1' } }
+      ]
+    });
+    renderDashboard({
+      id: 'u-coord',
+      name: '[DEMO] Dispatch Coordinator',
+      username: 'coordinator',
+      email: 'coordinator@tracex.demo',
+      role: 'dispatch-coordinator',
+      superAdmin: false,
+      active: true
+    });
+
+    const panel = await screen.findByTestId('dashboard-top-expiring');
+    expect(screen.getByTestId('dashboard-summary-ready').firstElementChild).toBe(panel);
+    expect(screen.getByRole('heading', { name: 'Ready to ship' })).toBeInTheDocument();
+    expect(screen.getByTestId('dashboard-blocked')).toHaveTextContent('Blocked: TX-HELD on hold, TX-REC under recall');
+    expect(screen.getByTestId('top-expiring-item-TX-2026-10-001')).toHaveTextContent('1');
   });
 });

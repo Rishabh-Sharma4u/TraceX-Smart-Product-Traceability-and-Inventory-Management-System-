@@ -11,20 +11,6 @@
   margin-bottom: 0;
 }
 
-.signedIn {
-  font-size: var(--text-xs);
-  color: var(--meta-text, var(--text-muted));
-}
-
-.signedIn strong {
-  color: var(--meta-strong, var(--text-secondary));
-  font-weight: var(--weight-medium);
-}
-
-.mono {
-  font-family: var(--font-mono);
-}
-
 .sectionHeading {
   margin: 0 0 var(--space-3) 0;
   font-size: var(--text-sm);
@@ -62,6 +48,14 @@
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Dispatch coordinators see "Ready to ship" first, so the two summary panels sit side by side below */
+.sideRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
 }
 
 .sideColumn {
@@ -309,4 +303,89 @@
   font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+}
+
+/* Held and recalled batches: one short line under "Next to dispatch" */
+.blocked {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.blockedIcon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--status-hold-text, var(--text-secondary));
+}
+
+/* Waiting for inspection (quality inspectors) */
+.waitList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.waitItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.waitItem:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.tagMine,
+.tagOpen {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.tagMine {
+  color: var(--status-info-text);
+  border-color: var(--status-info-border);
+  background-color: var(--status-info-bg);
+}
+
+.tagOpen {
+  color: var(--text-secondary);
+}
+
+/* Access requests (administrators) */
+.requestRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.requestIcon {
+  color: var(--status-info-text);
+}
+
+.requestText {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.requestCount {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
 }

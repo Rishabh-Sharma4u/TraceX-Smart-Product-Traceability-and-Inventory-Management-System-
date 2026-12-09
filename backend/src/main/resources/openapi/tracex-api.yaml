@@ -4342,6 +4342,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BatchSummaryDto'
+        blockedFromQueue:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchSummaryDto'
         pendingAccessRequests:
           type: integer
           format: int64

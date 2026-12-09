@@ -98,6 +98,7 @@ export function FefoPage() {
   const expired = fefoQuery.data?.expired ?? [];
   const exceptions = fefoQuery.data?.exceptions ?? [];
   const onRecall = fefoQuery.data?.onRecall ?? [];
+  const heldCount = queue.filter((row) => row.rank == null).length;
   const nextIds = useMemo(() => nextToShipIds(fefoQuery.data?.queue ?? []), [fefoQuery.data]);
   const allowDispatch = canDispatchBatch(user);
   const anyFilter = Boolean(sku || category);
@@ -137,11 +138,16 @@ export function FefoPage() {
       header: S.columns.order,
       nowrap: true,
       numeric: true,
-      render: (row) => (
-        <span className={styles.rank} data-testid={`fefo-rank-${row.batchCode}`} aria-label={S.orderLabel(row.rank ?? 0)}>
-          #{row.rank}
-        </span>
-      )
+      render: (row) =>
+        row.rank == null ? (
+          <span className={styles.rankHeld} data-testid={`fefo-rank-${row.batchCode}`} aria-label={S.heldRankLabel}>
+            {S.heldRank}
+          </span>
+        ) : (
+          <span className={styles.rank} data-testid={`fefo-rank-${row.batchCode}`} aria-label={S.orderLabel(row.rank)}>
+            #{row.rank}
+          </span>
+        )
     },
     {
       key: 'batch',
@@ -218,7 +224,7 @@ export function FefoPage() {
         subtitle={S.subtitle}
         meta={
           fefoQuery.data ? (
-            <span data-testid="fefo-summary">{S.summary(queue.length, expired.length, exceptions.length)}</span>
+            <span data-testid="fefo-summary">{S.summary(queue.length - heldCount, heldCount, expired.length, exceptions.length)}</span>
           ) : undefined
         }
         backdropKey="fefo"
@@ -311,6 +317,11 @@ export function FefoPage() {
             )
           ) : (
             <>
+              {allowDispatch ? (
+                <p className={styles.legend} data-testid="fefo-button-legend">
+                  {S.legend}
+                </p>
+              ) : null}
               <div className={batchStyles.desktopOnly}>
                 <Table caption={S.caption} columns={queueColumns} data={queue} rowKey={(row) => row.id ?? row.batchCode ?? ''} />
               </div>
@@ -319,7 +330,11 @@ export function FefoPage() {
                   <li key={row.id ?? row.batchCode} className={batchStyles.card} data-testid={`fefo-mobile-card-${row.batchCode}`}>
                     <div className={batchStyles.cardTop}>
                       <span className={styles.codeRow}>
-                        <span className={styles.rank}>#{row.rank}</span>
+                        {row.rank == null ? (
+                          <span className={styles.rankHeld}>{S.heldRank}</span>
+                        ) : (
+                          <span className={styles.rank}>#{row.rank}</span>
+                        )}
                         <Link to={`/batches/${row.id}`} className={batchStyles.code}>
                           {row.batchCode}
                         </Link>

@@ -2608,6 +2608,7 @@ export interface components {
             statusCounts?: components["schemas"]["StatusCounts"];
             inspectionVerdicts?: components["schemas"]["InspectionVerdictCounts"];
             topExpiring?: components["schemas"]["BatchSummaryDto"][];
+            blockedFromQueue?: components["schemas"]["BatchSummaryDto"][];
             /** Format: int64 */
             pendingAccessRequests?: number;
         };

@@ -281,6 +281,26 @@ public class FefoServiceTest {
     }
 
     @Test
+    @DisplayName("3b. A batch on quality hold keeps its place in the queue but gets no rank; the rest are numbered 1, 2, ...")
+    void testHeldBatchHasNoRank() {
+        Batch held = saveBatch("TX-HOLD-FIRST", "WBJC", "Wild Berry Jam",
+                FIXED_NOW.plus(2, ChronoUnit.DAYS), FIXED_NOW, "ACTIVE", false, 0);
+        held.setQualityCheck(new Batch.QualityCheck("FAILED", 1, FIXED_NOW, "Inspector"));
+        batchRepository.save(held);
+        saveBatch("TX-HOLD-SECOND", "WBJC", "Wild Berry Jam",
+                FIXED_NOW.plus(3, ChronoUnit.DAYS), FIXED_NOW, "ACTIVE", false, 0);
+        saveBatch("TX-HOLD-THIRD", "WBJC", "Wild Berry Jam",
+                FIXED_NOW.plus(4, ChronoUnit.DAYS), FIXED_NOW, "ACTIVE", false, 0);
+
+        List<BatchSummaryDto> q = fefoService.getFefoQueue(null, null, FIXED_CLOCK).getQueue();
+        assertEquals(List.of("TX-HOLD-FIRST", "TX-HOLD-SECOND", "TX-HOLD-THIRD"),
+                q.stream().map(BatchSummaryDto::getBatchCode).toList());
+        assertNull(q.get(0).getRank());
+        assertEquals(1, q.get(1).getRank());
+        assertEquals(2, q.get(2).getRank());
+    }
+
+    @Test
     @DisplayName("4. Boundary days with fixed Clock: <= 0 (expired), 1 (URGENT), 7 (URGENT), 8 (WARNING), 30 (WARNING), 31 (READY)")
     void testBoundaryDaysWithFixedClock() {
         saveBatch("B-MINUS-1", "KMGC", "Kashmiri Garlic Cloves",

@@ -187,7 +187,7 @@ In RBAC test suites and permission verification (e.g. `TEST-M-03`), the super-ad
 Note: "soft-deleted" and "archived" refer to the same concept throughout this spec — a batch where `isDeleted: true`. There is no separate "archive" field.
 
 **Three FEFO response groups** (`GET /api/v1/dispatch/fefo?category=&sku=`):
-- **`queue`**: Eligible batches (`URGENT`: `daysUntilExpiry` 1–7 inclusive; `WARNING`: `daysUntilExpiry` 8–30 inclusive; `READY`: `daysUntilExpiry > 30`), sorted in canonical FEFO order and assigned a 1-based `rank` (`1, 2, ...`).
+- **`queue`**: Eligible batches (`URGENT`: `daysUntilExpiry` 1–7 inclusive; `WARNING`: `daysUntilExpiry` 8–30 inclusive; `READY`: `daysUntilExpiry > 30`), sorted in canonical FEFO order and assigned a 1-based `rank` (`1, 2, ...`). A batch on quality hold (latest verdict `FAILED`) keeps its place in `queue` but has `rank: null`, so the numbers only count batches that can ship (UI fix wave 4, 2026-12-09).
 - **`expired`**: Active, non-deleted batches with a valid `expiryDate` where `daysUntilExpiry <= 0` (including batches expiring today, where `daysUntilExpiry == 0`). Shown in a separate read-only list; **never dispatchable** (D-12). Never included in `queue`.
 - **`exceptions`**: Active, non-deleted batches with a missing (field omitted), `null`, or unparseable (e.g. `"not-a-date"`) `expiryDate`. Each item in `exceptions` has `expiryDate: null`, `status: "EXCEPTION"`, `daysUntilExpiry: null`, `rank: null`, and a populated `exceptionReason` string (`"Missing expiryDate"`, `"Null expiryDate"`, or `"Unparseable expiryDate: <raw>"`). Never included in `queue` or `expired`.
 - **Tolerant batch list & detail reads (`GET /api/v1/batches` and `GET /api/v1/batches/:id`) and property-scoped converter**: Leniency is restricted strictly to `Batch.packDate` and `Batch.expiryDate` via `@ValueConverter(BatchLocalDateValueConverter.class)` (not a global converter). Security-critical `Instant` expiry fields (`AccessRequest.inviteExpiry`, `User.otpExpiry`, `User.resetTokenExpiry`) have no lenient converter and **fail closed** (`401 AUTH_INVALID_TOKEN` with the standard error envelope) if corrupted in MongoDB. In `GET /api/v1/batches` and `GET /api/v1/batches/:id`, any non-dispatched batch whose `expiryDate` is missing, `null`, or unparseable is returned with `expiryDate: null`, `status: "EXCEPTION"`, `daysUntilExpiry: null`, and `exceptionReason: "Missing, null, or unparseable expiryDate"`.
@@ -751,7 +751,7 @@ All responses use `/api/v1/` prefix.
 
 | Method | Path | Auth | Min Role | Notes |
 |--------|------|------|----------|-------|
-| GET | /api/v1/dispatch/fefo | Bearer | any | Requires auth; supports optional `category` and `sku` query filters; returns `{ queue, expired, exceptions, onRecall }` where `queue` items carry 1-based `rank`; batches held by an open recall are only in `onRecall` |
+| GET | /api/v1/dispatch/fefo | Bearer | any | Requires auth; supports optional `category` and `sku` query filters; returns `{ queue, expired, exceptions, onRecall }` where `queue` items carry 1-based `rank` (`null` for a batch on quality hold) and `inspectorAssignment`; batches held by an open recall are only in `onRecall` |
 
 #### Public Trace (the only truly public data endpoint)
 
@@ -904,7 +904,7 @@ Reasons: `CONTAMINATION`, `FOREIGN_OBJECT`, `UNDECLARED_ALLERGEN`, `LABEL_ERROR`
 
 | Method | Path | Auth | Min Role | Notes |
 |--------|------|------|----------|-------|
-| GET | /api/v1/dashboard/summary | Bearer | any | Server-computed counts (`EXPIRED`, `URGENT`, `WARNING`, `READY`, `EXCEPTION`) built with the exact `BatchFreshness.applyStatusFilter` filter builders, `dispatched` total, top 5 expiring batches from `FefoService`, latest-inspection verdict counts (`PASSED`, `FAILED`, `FLAGGED`, `none`), `pendingAccessRequests` (`manager`, `admin`, and `super-admin` only; `null` for others), and `businessDate` (`"YYYY-MM-DD"`) |
+| GET | /api/v1/dashboard/summary | Bearer | any | Server-computed counts (`EXPIRED`, `URGENT`, `WARNING`, `READY`, `EXCEPTION`) built with the exact `BatchFreshness.applyStatusFilter` filter builders, `dispatched` total, top 5 batches that can ship from `FefoService` (`topExpiring`, ranked rows only), `blockedFromQueue` (active batches on quality hold or under a recall), latest-inspection verdict counts (`PASSED`, `FAILED`, `FLAGGED`, `none`), `pendingAccessRequests` (`manager`, `admin`, and `super-admin` only; `null` for others), and `businessDate` (`"YYYY-MM-DD"`) |
 
 ---
 

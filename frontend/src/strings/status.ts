@@ -31,7 +31,7 @@ export const RAIL_STRINGS = {
   expiredAgo: (days: number) => (days === 1 ? 'Expired 1 day ago' : `Expired ${days} days ago`),
   dispatched: 'Dispatched',
   noExpiry: 'No expiry date',
-  ariaLabel: (percentUsed: number, text: string) => `Shelf life ${percentUsed}% used, ${text}`
+  ariaLabel: (percentLeft: number, text: string) => `Shelf life ${percentLeft}% left, ${text}`
 } as const;
 
 /**

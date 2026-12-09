@@ -4,6 +4,10 @@ export const AI_STRINGS = {
   brief: {
     title: 'Dispatch brief',
     subtitle: 'Worked out from the dispatch rules and the latest inspections. Updates whenever batches change.',
+    oneLine: (next: number, flagged: number) =>
+      `${next} to ship next. ${flagged === 0 ? 'Nothing needs attention.' : `${flagged} ${flagged === 1 ? 'item needs' : 'items need'} attention.`}`,
+    show: 'Show brief',
+    hide: 'Hide brief',
     loading: 'Loading the dispatch brief',
     error: 'Could not load the dispatch brief.',
     shipNext: 'Ship next',

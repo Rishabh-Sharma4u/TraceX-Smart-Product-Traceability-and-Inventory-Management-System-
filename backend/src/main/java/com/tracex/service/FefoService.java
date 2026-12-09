@@ -155,9 +155,11 @@ public class FefoService {
         // Sort queue by: (1) tier URGENT -> WARNING -> READY, (2) daysUntilExpiry asc, (3) createdAt asc, (4) batchCode asc
         queue.sort(fefoComparator());
 
-        // Assign 1-based rank to each queue item
-        for (int i = 0; i < queue.size(); i++) {
-            queue.get(i).setRank(i + 1);
+        // Assign a 1-based rank to each batch that can ship. A batch on quality hold (latest verdict FAILED)
+        // keeps its place in the list but gets no rank, so the numbers only count batches that can go out.
+        int nextRank = 1;
+        for (BatchSummaryDto row : queue) {
+            row.setRank(isOnQualityHold(row) ? null : nextRank++);
         }
 
         // Deterministic sort for expired and exceptions lists
@@ -194,7 +196,7 @@ public class FefoService {
             }
             // B-3: a batch on quality hold (latest verdict FAILED) cannot be dispatched, so it never
             // makes a later batch of the same SKU "out of order"
-            if (candidate.getQualityCheck() != null && "FAILED".equalsIgnoreCase(candidate.getQualityCheck().getStatus())) {
+            if (isOnQualityHold(candidate)) {
                 continue;
             }
             if (candidate.getExpiryDate() != null) {
@@ -204,6 +206,11 @@ public class FefoService {
             }
         }
         return Optional.empty();
+    }
+
+    /** A batch whose latest inspection failed is on quality hold and cannot be dispatched (B-3). */
+    public static boolean isOnQualityHold(BatchSummaryDto row) {
+        return row.getQualityCheck() != null && "FAILED".equalsIgnoreCase(row.getQualityCheck().getStatus());
     }
 
     public Comparator<BatchSummaryDto> fefoComparator() {
@@ -286,6 +293,7 @@ public class FefoService {
                 : (validExpiry ? computePriorityScore(batch.getExpiryDate(), riskLevel, clockToUse) : 0.0);
         dto.setPriorityScore(score);
         dto.setQualityCheck(batch.getQualityCheck());
+        dto.setInspectorAssignment(batch.getInspectorAssignment());
         dto.setRecallHold(batch.getRecallHold());
         dto.setCreatedBy(batch.getCreatedBy());
         dto.setDeleted(batch.isDeleted());

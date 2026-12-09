@@ -26,6 +26,8 @@ public class DashboardSummaryDto {
     private StatusCounts statusCounts;
     private InspectionVerdictCounts inspectionVerdicts;
     private List<BatchSummaryDto> topExpiring;
+    /** Active batches that cannot ship: latest inspection failed (quality hold) or under a recall. */
+    private List<BatchSummaryDto> blockedFromQueue;
     private Long pendingAccessRequests;
 
     public static class StatusCounts {
@@ -128,6 +130,8 @@ public class DashboardSummaryDto {
     public void setInspectionVerdicts(InspectionVerdictCounts inspectionVerdicts) { this.inspectionVerdicts = inspectionVerdicts; }
     public List<BatchSummaryDto> getTopExpiring() { return topExpiring; }
     public void setTopExpiring(List<BatchSummaryDto> topExpiring) { this.topExpiring = topExpiring; }
+    public List<BatchSummaryDto> getBlockedFromQueue() { return blockedFromQueue; }
+    public void setBlockedFromQueue(List<BatchSummaryDto> blockedFromQueue) { this.blockedFromQueue = blockedFromQueue; }
     public Long getPendingAccessRequests() { return pendingAccessRequests; }
     public void setPendingAccessRequests(Long pendingAccessRequests) { this.pendingAccessRequests = pendingAccessRequests; }
 }

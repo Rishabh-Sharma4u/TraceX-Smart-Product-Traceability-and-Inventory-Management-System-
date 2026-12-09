@@ -47,6 +47,9 @@ test.describe('Phase 11 AI Audit and Google Sign-in (switched off) E2E Suite', (
     await expect(page.getByRole('heading', { name: 'Dispatch queue' }).first()).toBeVisible();
     // AI phase: the rule-based brief always shows; the AI summary block needs a key
     await expect(page.getByTestId('dispatch-brief')).toBeVisible();
+    // UI fix wave 4: the brief starts as one line; open it to see the facts
+    await expect(page.getByTestId('dispatch-brief-next')).toHaveCount(0);
+    await page.getByTestId('dispatch-brief-toggle').click();
     await expect(page.getByTestId('dispatch-brief-next')).toBeVisible();
     await expect(page.getByTestId('dispatch-brief-ai')).toHaveCount(0);
     await page.goto('/profile');

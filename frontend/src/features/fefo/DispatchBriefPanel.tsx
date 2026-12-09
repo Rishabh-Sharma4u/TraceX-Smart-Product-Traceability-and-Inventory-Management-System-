@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { RefreshCw, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, RefreshCw, Sparkles } from 'lucide-react';
 import styles from './fefo.module.css';
 import batchStyles from '../batches/batches.module.css';
 import { fetchAiStatus, fetchDispatchAdvice } from '../../api/endpoints';
 import type { AiDispatchAdviceDto } from '../../api/types';
 import { Button, Skeleton } from '../../components/ui';
 import { formatTimestamp } from '../../lib/dates';
+import { loadViewFlag, saveViewFlag } from '../../lib/prefs';
 import { AI_STRINGS } from '../../strings/ai';
 
 const S = AI_STRINGS.brief;
@@ -48,17 +50,23 @@ export function DispatchBriefPanel() {
 
   const advice = summary.data ?? factsQuery.data;
   const aiEnabled = statusQuery.data?.enabled === true;
+  // The brief starts as one line; opening it is remembered on this device
+  const [open, setOpen] = useState(() => loadViewFlag('dispatchBriefOpen'));
+  const toggle = () => {
+    setOpen(!open);
+    saveViewFlag('dispatchBriefOpen', !open);
+  };
 
   if (factsQuery.isPending) {
     return (
-      <section className={styles.panel} aria-busy="true">
+      <section className={styles.briefBar} aria-busy="true">
         <Skeleton label={S.loading} />
       </section>
     );
   }
   if (factsQuery.isError || !advice) {
     return (
-      <section className={styles.panel} role="status">
+      <section className={styles.briefBar} role="status">
         <p className={styles.intro}>{S.error}</p>
       </section>
     );
@@ -69,102 +77,121 @@ export function DispatchBriefPanel() {
   const onHold = advice.onHold ?? [];
   const expired = advice.expired ?? [];
   const quality = advice.qualityWarnings ?? [];
-  const nothingFlagged = urgent.length + onHold.length + expired.length + quality.length === 0;
+  const flaggedCount = urgent.length + onHold.length + expired.length + quality.length;
+  const nothingFlagged = flaggedCount === 0;
   const ai = advice.ai;
   const note = summary.data?.aiNote ? S.aiNotes[summary.data.aiNote] : null;
 
   return (
-    <section className={styles.panel} aria-labelledby="dispatch-brief-title" data-testid="dispatch-brief">
-      <div>
-        <h2 id="dispatch-brief-title" className={styles.briefTitle}>
-          {S.title}
-        </h2>
-        <p className={styles.intro}>{S.subtitle}</p>
+    <section className={open ? styles.panel : styles.briefBar} aria-labelledby="dispatch-brief-title" data-testid="dispatch-brief">
+      <div className={styles.briefHead}>
+        <div className={styles.briefHeadText}>
+          <h2 id="dispatch-brief-title" className={styles.briefTitle}>
+            {S.title}
+          </h2>
+          <p className={styles.intro} data-testid="dispatch-brief-line">
+            {open ? S.subtitle : S.oneLine(next.length, flaggedCount)}
+          </p>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          leftIcon={open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+          aria-expanded={open}
+          aria-controls={open ? 'dispatch-brief-body' : undefined}
+          onClick={toggle}
+          data-testid="dispatch-brief-toggle"
+        >
+          {open ? S.hide : S.show}
+        </Button>
       </div>
 
-      <div className={styles.briefColumns}>
-        <div className={styles.briefGroup} data-testid="dispatch-brief-next">
-          <h3 className={styles.briefGroupTitle}>{S.shipNext}</h3>
-          <p className={batchStyles.muted}>{S.shipNextNote}</p>
-          {next.length === 0 ? (
-            <p className={batchStyles.muted}>{S.nothingToShip}</p>
-          ) : (
-            <ol className={styles.briefList}>
-              {next.slice(0, LIST_CAP + 1).map((b) => (
-                <li key={b.batchCode}>
-                  <span className={batchStyles.mono}>{b.batchCode}</span> <span>{b.productName}</span>
-                  <span className={batchStyles.muted}>{S.daysLeft(b.daysUntilExpiry ?? undefined)}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-
-        <div className={styles.briefGroup} data-testid="dispatch-brief-attention">
-          <h3 className={styles.briefGroupTitle}>{S.attention}</h3>
-          {nothingFlagged ? <p className={batchStyles.muted}>{S.allClear}</p> : null}
-          <FlagGroup title={S.groups.onHold} items={onHold} testId="dispatch-brief-hold" />
-          <FlagGroup title={S.groups.urgent} items={urgent} testId="dispatch-brief-urgent" />
-          <FlagGroup title={S.groups.expired} items={expired} testId="dispatch-brief-expired" />
-          <FlagGroup title={S.groups.quality} items={quality} testId="dispatch-brief-quality" />
-        </div>
-      </div>
-
-      {aiEnabled ? (
-        <div className={styles.aiBlock} data-testid="dispatch-brief-ai">
-          <div className={styles.aiHead}>
-            <div>
-              <h3 className={styles.briefGroupTitle}>{S.aiTitle}</h3>
-              {!ai ? <p className={batchStyles.muted}>{S.aiIntro}</p> : null}
+      {open ? (
+        <div id="dispatch-brief-body" className={styles.briefBody}>
+          <div className={styles.briefColumns}>
+            <div className={styles.briefGroup} data-testid="dispatch-brief-next">
+              <h3 className={styles.briefGroupTitle}>{S.shipNext}</h3>
+              <p className={batchStyles.muted}>{S.shipNextNote}</p>
+              {next.length === 0 ? (
+                <p className={batchStyles.muted}>{S.nothingToShip}</p>
+              ) : (
+                <ol className={styles.briefList}>
+                  {next.slice(0, LIST_CAP + 1).map((b) => (
+                    <li key={b.batchCode}>
+                      <span className={batchStyles.mono}>{b.batchCode}</span> <span>{b.productName}</span>
+                      <span className={batchStyles.muted}>{S.daysLeft(b.daysUntilExpiry ?? undefined)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
             </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={ai ? <RefreshCw size={15} /> : <Sparkles size={15} />}
-              isLoading={summary.isPending}
-              disabled={summary.isPending}
-              onClick={() => summary.mutate(Boolean(ai))}
-              data-testid="dispatch-brief-ai-btn"
-            >
-              {ai ? S.aiRunAgain : S.aiRun}
-            </Button>
+
+            <div className={styles.briefGroup} data-testid="dispatch-brief-attention">
+              <h3 className={styles.briefGroupTitle}>{S.attention}</h3>
+              {nothingFlagged ? <p className={batchStyles.muted}>{S.allClear}</p> : null}
+              <FlagGroup title={S.groups.onHold} items={onHold} testId="dispatch-brief-hold" />
+              <FlagGroup title={S.groups.urgent} items={urgent} testId="dispatch-brief-urgent" />
+              <FlagGroup title={S.groups.expired} items={expired} testId="dispatch-brief-expired" />
+              <FlagGroup title={S.groups.quality} items={quality} testId="dispatch-brief-quality" />
+            </div>
           </div>
-          {note ? (
-            <p className={styles.holdNote} role="status" data-testid="dispatch-brief-ai-note">
-              {note}
-            </p>
-          ) : null}
-          {summary.isError ? (
-            <p className={styles.holdNote} role="status">
-              {S.aiNotes.unavailable}
-            </p>
-          ) : null}
-          {ai ? (
-            <div className={styles.aiBody}>
-              <p data-testid="dispatch-brief-ai-summary">{ai.summary}</p>
-              {(ai.risks ?? []).length > 0 ? (
-                <>
-                  <h4 className={styles.briefGroupTitle}>{S.aiRisks}</h4>
-                  <ul className={styles.briefList}>
-                    {(ai.risks ?? []).map((r) => (
-                      <li key={r.risk}>
-                        <span className={styles.severity}>{S.severity[r.severity ?? 'MEDIUM'] ?? r.severity}</span>{' '}
-                        <span>{r.risk}</span>
-                        {r.recommendation ? <span className={batchStyles.muted}>{r.recommendation}</span> : null}
-                      </li>
-                    ))}
-                  </ul>
-                </>
+
+          {aiEnabled ? (
+            <div className={styles.aiBlock} data-testid="dispatch-brief-ai">
+              <div className={styles.aiHead}>
+                <div>
+                  <h3 className={styles.briefGroupTitle}>{S.aiTitle}</h3>
+                  {!ai ? <p className={batchStyles.muted}>{S.aiIntro}</p> : null}
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={ai ? <RefreshCw size={15} /> : <Sparkles size={15} />}
+                  isLoading={summary.isPending}
+                  disabled={summary.isPending}
+                  onClick={() => summary.mutate(Boolean(ai))}
+                  data-testid="dispatch-brief-ai-btn"
+                >
+                  {ai ? S.aiRunAgain : S.aiRun}
+                </Button>
+              </div>
+              {note ? (
+                <p className={styles.holdNote} role="status" data-testid="dispatch-brief-ai-note">
+                  {note}
+                </p>
               ) : null}
-              <p className={batchStyles.muted}>
-                {S.aiMeta(AI_STRINGS.providers[ai.provider ?? ''] ?? ai.provider ?? '', formatTimestamp(ai.generatedAt), Boolean(ai.fromCache))}{' '}
-                {S.aiDisclaimer}
-              </p>
+              {summary.isError ? (
+                <p className={styles.holdNote} role="status">
+                  {S.aiNotes.unavailable}
+                </p>
+              ) : null}
+              {ai ? (
+                <div className={styles.aiBody}>
+                  <p data-testid="dispatch-brief-ai-summary">{ai.summary}</p>
+                  {(ai.risks ?? []).length > 0 ? (
+                    <>
+                      <h4 className={styles.briefGroupTitle}>{S.aiRisks}</h4>
+                      <ul className={styles.briefList}>
+                        {(ai.risks ?? []).map((r) => (
+                          <li key={r.risk}>
+                            <span className={styles.severity}>{S.severity[r.severity ?? 'MEDIUM'] ?? r.severity}</span>{' '}
+                            <span>{r.risk}</span>
+                            {r.recommendation ? <span className={batchStyles.muted}>{r.recommendation}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : null}
+                  <p className={batchStyles.muted}>
+                    {S.aiMeta(AI_STRINGS.providers[ai.provider ?? ''] ?? ai.provider ?? '', formatTimestamp(ai.generatedAt), Boolean(ai.fromCache))}{' '}
+                    {S.aiDisclaimer}
+                  </p>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
       ) : null}
-
     </section>
   );
 }

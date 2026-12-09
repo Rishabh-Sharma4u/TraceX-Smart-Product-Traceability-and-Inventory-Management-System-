@@ -534,6 +534,15 @@ The strict UI and UX audit of 8 December 2026 scored TraceX 6 out of 10 and list
 - Screenshot and axe pass over 12 changed pages at 1440 and 390 px, light and dark: 0 violations, no sideways scroll.
 - Checks: backend `931` tests, `0` failures; frontend `200` unit tests in `35` files; all checks and the production build pass.
 
+#### Wave 4: each role's own work first, and a fair dispatch order (2026-12-09)
+
+- The dashboard opens with the signed-in person's own work: administrators see Access requests with a Review requests button, quality inspectors see Waiting for inspection (batches assigned to them and not inspected since, then unassigned batches nobody has inspected, each with an Inspect button that opens the record dialog for that batch), and dispatch coordinators see Ready to ship at the top. Managers keep the overview.
+- Held batches (latest inspection failed) and recalled batches no longer take a place in Next to dispatch. The server gives a held batch no rank (`rank: null`), the next batch becomes number 1, and the dashboard names the held and recalled batches on one "Blocked:" line (`blockedFromQueue` on `GET /api/v1/dashboard/summary`). The dispatch queue page shows "Held" instead of a number for those rows and counts them in its header.
+- "Dispatched today" moved from the action tiles into the stock summary line. The repeated "Signed in as" line is gone; the sidebar already shows the name and role, and the Profile page shows the username.
+- Dispatch queue: the brief starts as one line ("3 to ship next. 2 items need attention.") with Show brief, remembered on the device; a one-line legend explains the filled and outlined Dispatch buttons; tabs scroll sideways on phones instead of wrapping.
+- The shelf-life bar now shows the time left, so a full green bar means plenty of time and an almost empty one means the batch expires soon.
+- Checks: backend `933` tests, `0` failures (new: a held batch has no rank; a held and a recalled batch leave Next to dispatch and show as blocked); frontend `204` unit tests in `35` files; lint, typecheck, check:banned, check:contrast, check:backdrops, check:api-drift and check:permissions-drift pass; production build passes.
+
 ---
 
 ## UI/UX Redesign

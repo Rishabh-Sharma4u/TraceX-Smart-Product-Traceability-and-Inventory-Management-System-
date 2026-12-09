@@ -30,13 +30,14 @@ const TONE_BY_STATUS: Record<string, RailModel['tone']> = {
 };
 
 export interface RailModel {
-  percentUsed: number;
+  /** Share of the shelf life still left, so a full bar means plenty of time. */
+  percentLeft: number;
   text: string;
   tone: 'success' | 'warning' | 'urgent' | 'danger' | 'neutral';
   strong: boolean;
 }
 
-/** Pure model so it can be unit tested without rendering. Shelf life runs from pack date to expiry. */
+/** Pure model so it can be unit tested without rendering. Shelf life runs from pack date to expiry; the bar shows what is left. */
 export function computeRail({
   packDate,
   expiryDate,
@@ -47,17 +48,17 @@ export function computeRail({
   const pack = parseDateOnly(packDate);
   const expiry = parseDateOnly(expiryDate);
   if (expiry === null || pack === null) {
-    return { percentUsed: 0, text: RAIL_STRINGS.noExpiry, tone: 'neutral', strong: false };
+    return { percentLeft: 0, text: RAIL_STRINGS.noExpiry, tone: 'neutral', strong: false };
   }
   // Days left always come from the server (business time zone); the browser only draws them.
   // (type check only; no threshold is compared here)
   const daysLeft = daysUntilExpiry ?? null;
   if (typeof daysLeft !== 'number') {
-    return { percentUsed: 0, text: RAIL_STRINGS.noExpiry, tone: 'neutral', strong: false };
+    return { percentLeft: 0, text: RAIL_STRINGS.noExpiry, tone: 'neutral', strong: false };
   }
   const totalDays = Math.max(1, Math.round((expiry - pack) / DAY_MS));
-  const used = Math.min(totalDays, Math.max(0, totalDays - daysLeft));
-  const percentUsed = Math.round((used / totalDays) * 100);
+  const left = Math.min(totalDays, Math.max(0, daysLeft));
+  const percentLeft = Math.round((left / totalDays) * 100);
 
   // Wording and colour follow the server's status tier (D-16); no thresholds are computed here.
   let text: string;
@@ -67,7 +68,7 @@ export function computeRail({
 
   const tone = TONE_BY_STATUS[String(status)] ?? 'neutral';
 
-  return { percentUsed, text, tone, strong: tone === 'danger' || tone === 'urgent' };
+  return { percentLeft, text, tone, strong: tone === 'danger' || tone === 'urgent' };
 }
 
 const TONE_CLASS: Record<RailModel['tone'], string> = {
@@ -79,8 +80,8 @@ const TONE_CLASS: Record<RailModel['tone'], string> = {
 };
 
 /**
- * The shelf-life rail (DESIGN.md §1): how much of a batch's shelf life is used, from pack date to
- * expiry, with the days left in tabular figures. Hidden for dispatched batches.
+ * The shelf-life rail (DESIGN.md §1): how much of a batch's shelf life is left, from pack date to
+ * expiry, with the days left in tabular figures. A full bar means plenty of time. Hidden for dispatched batches.
  */
 export function ShelfLifeRail({ testId, ...props }: ShelfLifeRailProps) {
   const model = computeRail(props);
@@ -88,12 +89,12 @@ export function ShelfLifeRail({ testId, ...props }: ShelfLifeRailProps) {
     return <span className={styles.railText}>{RAIL_STRINGS.dispatched}</span>;
   }
   // Only a CSS custom property is set inline (SPEC §5.2 rule 2); the width rule lives in CSS.
-  const fillStyle = { '--rail-width': `${model.percentUsed}%` } as CSSProperties;
+  const fillStyle = { '--rail-width': `${model.percentLeft}%` } as CSSProperties;
   return (
     <span
       className={styles.rail}
       role="img"
-      aria-label={RAIL_STRINGS.ariaLabel(model.percentUsed, model.text)}
+      aria-label={RAIL_STRINGS.ariaLabel(model.percentLeft, model.text)}
       data-testid={testId}
     >
       <span className={styles.railTrack} aria-hidden="true">

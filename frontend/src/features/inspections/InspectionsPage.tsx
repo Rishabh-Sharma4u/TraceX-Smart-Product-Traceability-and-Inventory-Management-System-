@@ -17,6 +17,7 @@ import {
 import type { BatchSummaryDto, ChecklistItemDto, InspectionDto } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { canCreateInspection } from '../../auth/permissions.generated';
+import { inspectedSinceAssigned } from './assignment';
 import {
   Button,
   DateRangeChip,
@@ -112,11 +113,17 @@ export function InspectionsPage() {
     setPage(1);
   };
 
-  const [createOpen, setCreateOpen] = useState(false);
+  // The dashboard's "Inspect" button opens /inspections?inspect=<batchId> with the record dialog open for that batch
+  const inspectParam = searchParams.get('inspect') ?? '';
+  const [createOpen, setCreateOpenState] = useState(() => Boolean(inspectParam) && canCreateInspection(user));
+  const setCreateOpen = (open: boolean) => {
+    setCreateOpenState(open);
+    if (!open && searchParams.has('inspect')) updateParams({ inspect: '' });
+  };
   const [selectedInspection, setSelectedInspection] = useState<InspectionDto | null>(null);
 
   // Create form state
-  const [batchId, setBatchId] = useState('');
+  const [batchId, setBatchId] = useState(() => (createOpen ? inspectParam : ''));
   const [verdict, setVerdict] = useState<Verdict | ''>('');
   const [rating, setRating] = useState('');
   const [checklist, setChecklist] = useState<ChecklistFormItem[]>(buildInitialChecklist);
@@ -336,13 +343,6 @@ export function InspectionsPage() {
       )
     }
   ];
-
-  /** Done once an inspection was recorded after the batch was assigned. */
-  const inspectedSinceAssigned = (b: BatchSummaryDto) => {
-    const at = b.qualityCheck?.inspectedAt;
-    const since = b.inspectorAssignment?.assignedAt;
-    return at != null && (since == null || new Date(at).getTime() >= new Date(since).getTime());
-  };
 
   const assignedColumns: TableColumn<BatchSummaryDto>[] = [
     {

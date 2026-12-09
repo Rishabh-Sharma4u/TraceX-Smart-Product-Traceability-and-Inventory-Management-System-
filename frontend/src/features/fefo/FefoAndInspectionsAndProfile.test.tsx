@@ -89,7 +89,7 @@ describe('FefoPage, InspectionsPage, and ProfilePage (Phase 6 Part D)', () => {
           qualityCheck: { status: 'PASSED' }
         },
         {
-          rank: 3,
+          // On hold: the server gives it no rank
           id: 'b-3',
           batchCode: 'TX-2026-10-007',
           productName: 'Apricot Jam',
@@ -103,7 +103,7 @@ describe('FefoPage, InspectionsPage, and ProfilePage (Phase 6 Part D)', () => {
           qualityCheck: { status: 'FAILED' }
         },
         {
-          rank: 4,
+          rank: 3,
           id: 'b-4',
           batchCode: 'TX-2026-10-008',
           productName: 'Apricot Jam',
@@ -159,7 +159,11 @@ describe('FefoPage, InspectionsPage, and ProfilePage (Phase 6 Part D)', () => {
     expect(screen.getByTestId('fefo-tab-queue')).toHaveTextContent('4');
     expect(screen.getByTestId('fefo-tab-expired')).toHaveTextContent('1');
     expect(screen.getByTestId('fefo-tab-missing')).toHaveTextContent('1');
-    expect(screen.getByTestId('fefo-summary')).toHaveTextContent('4 ready, 1 expired, 1 missing an expiry date');
+    expect(screen.getByTestId('fefo-summary')).toHaveTextContent('3 ready, 1 held, 1 expired, 1 missing an expiry date');
+    // Wave 4: a held batch keeps its place but has no number, and the legend explains the two button styles
+    expect(screen.getByTestId('fefo-rank-TX-2026-10-007')).toHaveTextContent('Held');
+    expect(screen.getByTestId('fefo-rank-TX-2026-10-008')).toHaveTextContent('#3');
+    expect(screen.getByTestId('fefo-button-legend')).toHaveTextContent('Filled Dispatch button');
     expect(screen.getByTestId('fefo-next-TX-2026-10-001')).toBeInTheDocument();
     expect(screen.queryByTestId('fefo-next-TX-2026-10-005')).not.toBeInTheDocument();
     expect(screen.getByTestId('fefo-dispatch-btn-TX-2026-10-007')).toBeDisabled();

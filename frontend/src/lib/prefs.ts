@@ -1,7 +1,8 @@
 /**
  * UI Preferences storage (SPEC §5.1, §5.2, Phase 5 & Phase 5.1).
  * This is the ONLY module in the application permitted to access `localStorage`,
- * and it stores ONLY non-sensitive visual preferences (theme mode, palette, accent, sidebar state, showPageImages, table density).
+ * and it stores ONLY non-sensitive visual preferences (theme mode, palette, accent, sidebar state, showPageImages, table density)
+ * and small view flags such as whether the dispatch brief is open.
  * Authentication tokens are NEVER stored here (they live exclusively in sessionStorage via tokenStore.ts).
  */
 
@@ -134,4 +135,30 @@ export function applyThemeToDocument(
   root.setAttribute('data-accent', resolvedAccent);
   root.setAttribute('data-accent-pref', prefs.accent);
   root.setAttribute('data-page-images', prefs.showPageImages === false ? 'off' : 'on');
+}
+
+/** Small per-device view flags (UI fix wave 4). Not saved to the account. */
+export type ViewFlag = 'dispatchBriefOpen';
+const VIEW_FLAGS_KEY = 'tx_view_flags';
+
+function readViewFlags(): Partial<Record<ViewFlag, boolean>> {
+  try {
+    const raw = window.localStorage.getItem(VIEW_FLAGS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? (parsed as Partial<Record<ViewFlag, boolean>>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function loadViewFlag(flag: ViewFlag): boolean {
+  return readViewFlags()[flag] === true;
+}
+
+export function saveViewFlag(flag: ViewFlag, value: boolean): void {
+  try {
+    window.localStorage.setItem(VIEW_FLAGS_KEY, JSON.stringify({ ...readViewFlags(), [flag]: value }));
+  } catch {
+    // Private browsing can block storage; the flag then lasts for this visit only
+  }
 }

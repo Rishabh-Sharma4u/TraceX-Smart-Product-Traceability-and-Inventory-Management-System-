@@ -49,11 +49,17 @@ public class DashboardService {
         long flagged = countBatchesForVerdict("FLAGGED");
         long none = countBatchesWithNoVerdict();
 
-        List<BatchSummaryDto> topExpiring = fefoService.getFefoQueue(null, null, activeClock)
-                .getQueue()
+        // "Next to dispatch" only lists batches that can ship. Batches on quality hold or under a recall
+        // are listed separately as blocked, so they never take a place in the dispatch order.
+        FefoService.FefoResult fefo = fefoService.getFefoQueue(null, null, activeClock);
+        List<BatchSummaryDto> topExpiring = fefo.getQueue()
                 .stream()
+                .filter(row -> row.getRank() != null)
                 .limit(5)
                 .toList();
+        List<BatchSummaryDto> blockedFromQueue = new java.util.ArrayList<>();
+        fefo.getQueue().stream().filter(FefoService::isOnQualityHold).forEach(blockedFromQueue::add);
+        blockedFromQueue.addAll(fefo.getOnRecall());
 
         Long pendingAccessRequests = null;
         if (currentUser != null && canViewPendingAccessRequests(currentUser)) {
@@ -78,6 +84,7 @@ public class DashboardService {
                 passed, failed, flagged, none
         ));
         dto.setTopExpiring(topExpiring);
+        dto.setBlockedFromQueue(blockedFromQueue);
         dto.setPendingAccessRequests(pendingAccessRequests);
         return dto;
     }

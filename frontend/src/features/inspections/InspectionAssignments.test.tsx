@@ -174,4 +174,28 @@ describe('Inspection assignments (feature #6)', () => {
     expect(other).toBeDisabled();
     await waitFor(() => expect(select.value).toBe('b-1'));
   });
+
+  it('opens the record dialog for the batch named in ?inspect= (the dashboard Inspect button)', async () => {
+    mockAuth(ASHA);
+    vi.spyOn(Endpoints, 'fetchInspections').mockResolvedValue({ data: [], total: 0, page: 1, limit: 20 });
+    vi.spyOn(Endpoints, 'fetchMyInspections').mockResolvedValue({ data: [], total: 0, page: 1, limit: 20 });
+    vi.spyOn(Endpoints, 'fetchAiStatus').mockResolvedValue({ enabled: false, providers: [] });
+    vi.spyOn(Endpoints, 'fetchBatches').mockResolvedValue({ data: [MINE], total: 1, page: 1, limit: 100 });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <ToastProvider>
+            <MemoryRouter initialEntries={['/inspections?inspect=b-1']}>
+              <InspectionsPage />
+            </MemoryRouter>
+          </ToastProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    );
+
+    const select = (await screen.findByTestId('inspection-batch-select')) as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe('b-1'));
+  });
 });

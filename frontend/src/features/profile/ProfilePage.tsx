@@ -155,7 +155,10 @@ export function ProfilePage() {
             <div>
               <h2 className={coreStyles.sectionTitle}>Your details</h2>
               <p className={coreStyles.sectionSubtitle}>
-                Username: <strong className={coreStyles.monoCode}>{user?.username}</strong>, role:{' '}
+                Username:{' '}
+                <strong className={coreStyles.monoCode} data-testid="profile-username">
+                  {user?.username}
+                </strong>, role:{' '}
                 <strong>{roleLabel}</strong>
                 {user?.superAdmin ? ' (super administrator)' : ''}
               </p>

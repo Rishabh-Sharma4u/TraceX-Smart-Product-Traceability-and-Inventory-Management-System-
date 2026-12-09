@@ -105,8 +105,8 @@ test.describe('Phase 5 E2E Verification Suite (E1–E6 / Checks 5–14)', () => 
       await page.getByRole('button', { name: 'Sign in' }).click();
 
       await expect(page).toHaveURL('/');
-      await expect(page.getByTestId('home-user-name')).toHaveText(account.expectedName);
-      await expect(page.getByTestId('home-user-role')).toHaveText(account.expectedRole);
+      await expect(page.getByTestId('shell-user-name')).toHaveText(account.expectedName);
+      await expect(page.getByTestId('shell-user-role')).toHaveText(account.expectedRole);
 
       const storageBeforeLogout = await page.evaluate(() => ({
         sessionStorage: Object.fromEntries(
@@ -212,9 +212,11 @@ test.describe('Phase 5 E2E Verification Suite (E1–E6 / Checks 5–14)', () => 
     await page.getByRole('button', { name: /Verify and Sign In/i }).click();
 
     await expect(page).toHaveURL('/');
-    await expect(page.getByTestId('home-user-name')).toHaveText(applicantName);
-    await expect(page.getByTestId('home-user-role')).toHaveText('Dispatch Coordinator');
-    const derivedUsername = (await page.getByTestId('home-user-username').textContent())?.trim() ?? '';
+    await expect(page.getByTestId('shell-user-name')).toHaveText(applicantName);
+    await expect(page.getByTestId('shell-user-role')).toHaveText('Dispatch Coordinator');
+    // The username is shown on the Profile page (the dashboard no longer repeats who is signed in)
+    await page.goto('/profile');
+    const derivedUsername = (await page.getByTestId('profile-username').textContent())?.trim() ?? '';
     expect(derivedUsername.length).toBeGreaterThan(0);
 
     await page.getByTestId('sign-out-btn').click();
@@ -272,7 +274,9 @@ test.describe('Phase 5 E2E Verification Suite (E1–E6 / Checks 5–14)', () => 
     await page.getByLabel(/Verification Code/i).fill(otpMail.otp!);
     await page.getByRole('button', { name: /Verify and Sign In/i }).click();
     await expect(page).toHaveURL('/');
-    const derivedUsername = (await page.getByTestId('home-user-username').textContent())?.trim() ?? '';
+    // The username is shown on the Profile page (the dashboard no longer repeats who is signed in)
+    await page.goto('/profile');
+    const derivedUsername = (await page.getByTestId('profile-username').textContent())?.trim() ?? '';
     await page.getByTestId('sign-out-btn').click();
 
     // Forgot password -> read reset OTP -> verify reset OTP -> reset password -> login with new password

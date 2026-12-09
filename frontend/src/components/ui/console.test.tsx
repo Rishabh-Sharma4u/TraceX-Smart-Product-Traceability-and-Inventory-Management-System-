@@ -85,13 +85,13 @@ afterEach(() => {
 describe('UI/UX redesign R1 components', () => {
   it('computes the shelf-life rail from server days and status only', () => {
     expect(computeRail({ packDate: '2026-10-01', expiryDate: '2026-10-11', daysUntilExpiry: 1, status: 'URGENT' })).toEqual({
-      percentUsed: 90,
+      percentLeft: 10,
       text: '1 day left',
       tone: 'urgent',
       strong: true
     });
     expect(computeRail({ packDate: '2026-10-01', expiryDate: '2026-10-11', daysUntilExpiry: -5, status: 'EXPIRED' })).toMatchObject({
-      percentUsed: 100,
+      percentLeft: 0,
       text: 'Expired 5 days ago',
       tone: 'danger'
     });
@@ -104,7 +104,7 @@ describe('UI/UX redesign R1 components', () => {
     const { rerender } = render(
       <ShelfLifeRail packDate="2026-10-01" expiryDate="2026-10-31" daysUntilExpiry={10} status="WARNING" testId="rail" />
     );
-    expect(screen.getByTestId('rail')).toHaveAttribute('aria-label', 'Shelf life 67% used, 10 days left');
+    expect(screen.getByTestId('rail')).toHaveAttribute('aria-label', 'Shelf life 33% left, 10 days left');
     rerender(<ShelfLifeRail packDate="2026-10-01" expiryDate="2026-10-31" daysUntilExpiry={10} status="DISPATCHED" />);
     expect(screen.getByText('Dispatched')).toBeInTheDocument();
   });

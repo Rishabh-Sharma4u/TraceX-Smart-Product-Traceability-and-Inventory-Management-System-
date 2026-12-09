@@ -3,8 +3,8 @@ import { formatQuantity } from '../lib/format';
 export const FEFO_STRINGS = {
   title: 'Dispatch queue',
   subtitle: 'Ship the batch that expires first. The order comes from the expiry dates, not from this page.',
-  summary: (ready: number, expired: number, missing: number) =>
-    `${ready} ready, ${expired} expired, ${missing} missing an expiry date`,
+  summary: (ready: number, held: number, expired: number, missing: number) =>
+    `${ready} ready, ${held > 0 ? `${held} held, ` : ''}${expired} expired, ${missing} missing an expiry date`,
   tabsLabel: 'Dispatch queue lists',
   tabs: {
     queue: 'Ready to ship',
@@ -29,6 +29,10 @@ export const FEFO_STRINGS = {
   stock: (remaining: number, produced: number, unit: string | undefined) =>
     remaining < produced ? `${remaining} of ${formatQuantity(produced, unit)}` : formatQuantity(produced, unit),
   orderLabel: (rank: number) => `Position ${rank} in the queue`,
+  heldRank: 'Held',
+  heldRankLabel: 'On hold, no place in the queue until it passes a new inspection',
+  /** One line above the table so the two Dispatch button styles are not a guess. */
+  legend: 'Filled Dispatch button: ship this batch next for its product. Outlined: later batches of the same product.',
   nextForProduct: 'Next for this product',
   notInspected: 'Not inspected',
   dispatch: 'Dispatch',

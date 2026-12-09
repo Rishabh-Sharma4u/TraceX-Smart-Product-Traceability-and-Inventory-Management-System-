@@ -30,7 +30,7 @@ Extend scripts/check-banned-patterns.mjs to also catch em dashes in src/strings 
 
 **Character.** A sharp operations console. Left-aligned, dense where the data is (tables), calm everywhere else. Crisp 1px borders instead of shadows and nested cards. One accent per palette, used only for the primary action, links, focus and the selected nav item. Status colours do the rest of the talking.
 
-**The memorable element: the shelf-life rail.** Every batch, wherever it appears (table row, dashboard list, batch header, public trace page), carries a thin 4px rail showing how much of its shelf life is used, from pack date to expiry, filled in its status colour, with the days left printed beside it in tabular figures. It is computed in the browser from `packDate` and `expiryDate`, which every batch DTO already has. Nothing else on the page is decorative.
+**The memorable element: the shelf-life rail.** Every batch, wherever it appears (table row, dashboard list, batch header, public trace page), carries a thin 4px rail showing how much of its shelf life is left, from pack date to expiry, filled in its status colour (a full bar means plenty of time), with the days left printed beside it in tabular figures. It is computed in the browser from `packDate` and `expiryDate`, which every batch DTO already has. Nothing else on the page is decorative.
 
 **What we deliberately do not do.** No banner photos above working pages, no tile grids with every number the same size, no ALL CAPS labels, no numbered section headings that are not a sequence, no arrows appended to button text, no middle-dot meta strings, no page-enter fade on every route.
 
@@ -185,7 +185,7 @@ Every component: default, hover, focus-visible (2px `--focus-ring`, 2px offset),
 | **ConfirmDialog** | names the item and the effect; buttons are outcomes ("Archive batch" / "Keep batch"). | Safe button focused by default. Loading state on confirm. |
 | **Toast** | success, error, info; title + one line; optional action link ("View batch"). | `aria-live="polite"` (errors `assertive`), 5s, pauses on hover/focus. Copy matches the action verb ("Batch archived"). |
 | **StatusBadge** | statuses in 3.2; subtle and strong. | 2px radius, 20px high, 12px text, 14px icon. |
-| **ShelfLifeRail** (new) | 4px track + fill + "N days left" / "Expired N days ago" / "Dispatched". | `role="img"` with `aria-label` "Shelf life 92% used, 1 day left". Hidden for dispatched batches. |
+| **ShelfLifeRail** (new) | 4px track + fill + "N days left" / "Expired N days ago" / "Dispatched". | `role="img"` with `aria-label` "Shelf life 8% left, 1 day left". Hidden for dispatched batches. |
 | **Tabs** | underline tabs with counts ("Users 7", "Requests 9"). | Arrow keys move, Home/End, `aria-selected`. |
 | **Sidebar** | groups (Operations, Team), items with icon + label, selected marker 2px accent bar, user menu at the foot. | Collapses to a drawer under 1024px (existing focus trap kept). |
 | **TopBar** | breadcrumbs (left), command palette trigger with "Ctrl K" hint, LiveIndicator, NotificationBell, Display menu. | On mobile: menu button, page title, palette icon, bell. |
@@ -244,7 +244,7 @@ These rules came out of the December 2026 UI audit. They apply to every new scre
 - **Sentence case** for every heading, label and button, and every string lives in `frontend/src/strings/`.
 - **Page titles.** Every page sets the browser tab title as "Page · TraceX" through `usePageTitle` (PageHeader and AuthLayout do it for you).
 
-Tooltips (only where a control is unclear): density ("Row height"), palette trigger ("Search pages and batches (Ctrl K)"), live dot ("Updates arrive without reloading. Last update 18:41."), rail ("Shelf life used since packing").
+Tooltips (only where a control is unclear): density ("Row height"), palette trigger ("Search pages and batches (Ctrl K)"), live dot ("Updates arrive without reloading. Last update 18:41."), rail ("Shelf life left before expiry").
 
 ---
 
@@ -258,12 +258,12 @@ Breakpoints: mobile < 640, tablet 640 to 1023, desktop >= 1024. All pages: PageH
 - Keyboard: Ctrl+K / "/" palette, "?" shortcuts dialog, G then D/B/F/I to Dashboard, Batches, FEFO, Inspections.
 
 ### 6.2 Dashboard
-1. **Needs action** row of 4 StatCards: Expired (to `/batches?status=EXPIRED`), Expiring in 7 days (URGENT), On hold (verdict FAILED, to `/inspections?verdict=FAILED`), Access requests (admins and managers only, to `/team?tab=requests`). Values from `GET /dashboard/summary`.
-2. **Stock by freshness**: one horizontal stacked bar (Fresh, Expiring, Expiring soon, Expired, Missing expiry) with a legend listing counts; each segment links to the filtered list. Built with plain divs, no chart library.
-3. **Next to dispatch**: the 5 `topExpiring` rows with rail, status, quantity, and "Open queue".
+0. **Your work first** (UI fix wave 4). The first section depends on the role: administrators get **Access requests** (count and "Review requests"), quality inspectors get **Waiting for inspection** (batches assigned to them and not inspected since, then unassigned batches nobody has inspected, in queue order, each with "Inspect" opening `/inspections?inspect=<id>`), dispatch coordinators get **Ready to ship** (the Next to dispatch list moved to the top). Managers keep the overview below with no role section. The page does not repeat who is signed in; the sidebar shows the name and role.
+1. **Needs action** row of StatCards: Expired (to `/batches?status=EXPIRED`), Expiring in 7 days (URGENT), On hold (verdict FAILED, to `/inspections?verdict=FAILED`), Access requests (managers only here; administrators see it in their own section). Values from `GET /dashboard/summary`.
+2. **Stock by freshness**: one horizontal stacked bar (Fresh, Expiring, Expiring soon, Expired, Missing expiry) with a legend listing counts; each segment links to the filtered list. The subtitle carries "N dispatched (N today)". Built with plain divs, no chart library.
+3. **Next to dispatch**: the 5 `topExpiring` rows with rail, status, quantity, and "Open queue". Only batches that can ship are listed and numbered; held batches (latest verdict Failed) and recalled batches come from `blockedFromQueue` and show on one "Blocked:" line under the list.
 4. **Inspections**: four small counts (Passed, Flagged, Failed, Not inspected).
 - Mobile: tiles 2 x 2, bar full width, list as cards.
-- Dispatched today: only if B-1 is approved.
 
 ### 6.3 Batches
 - Toolbar: search (debounced, `replace` history), chips Status and SKU, sort via headers, density, count.
@@ -281,8 +281,9 @@ Breakpoints: mobile < 640, tablet 640 to 1023, desktop >= 1024. All pages: PageH
 - Tab under Batches ("Active", "Archived"). Table with search and pagination (client-side over the archived list).
 
 ### 6.6 FEFO and dispatch
-- Header line with counts per section. Sections as tabs: Queue, Expired, Missing expiry.
-- Queue table: rank, code, product, rail, status, quality, action. Row 1 per SKU gets the primary Dispatch; others secondary. On-hold rows show the hold badge and a disabled button with tooltip.
+- Header line with counts per section. Sections as tabs: Queue, Expired, Missing expiry. Tabs scroll sideways on phones instead of wrapping.
+- The dispatch brief is one line by default ("Show brief" opens it); the choice is remembered in the browser.
+- Queue table: rank, code, product, rail, status, quality, action. Row 1 per SKU gets the primary (filled) Dispatch; others secondary (outlined). A one-line legend above the table says so. On-hold rows keep their place but have no number ("Held"), show the hold badge and a disabled button with tooltip.
 - Dispatch dialog: summary line, override reason when out of order, confirm.
 
 ### 6.7 Inspections

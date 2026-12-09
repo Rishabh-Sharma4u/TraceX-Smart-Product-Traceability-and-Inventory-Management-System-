@@ -133,6 +133,7 @@ public class DashboardSummaryTests {
         List<com.tracex.dto.BatchSummaryDto> expectedTop5 = fefoService.getFefoQueue(null, null, clock)
                 .getQueue()
                 .stream()
+                .filter(row -> row.getRank() != null)
                 .limit(5)
                 .toList();
         assertThat(expectedTop5).isNotEmpty();
@@ -164,6 +165,54 @@ public class DashboardSummaryTests {
                 .andExpect(jsonPath("$.data.topExpiring", hasSize(expectedTop5.size())))
                 .andExpect(jsonPath("$.data.topExpiring[0].batchCode").value(expectedTop5.get(0).getBatchCode()))
                 .andExpect(jsonPath("$.data.topExpiring[0].rank").value(1));
+    }
+
+    @Test
+    @DisplayName("Next to dispatch skips held and recalled batches and lists them as blocked")
+    void testHeldAndRecalledBatchesLeaveNextToDispatch() throws Exception {
+        String adminToken = tokenForUser("dash_admin_blocked", Role.ADMIN, false);
+
+        List<com.tracex.dto.BatchSummaryDto> queue = fefoService.getFefoQueue(null, null, clock).getQueue()
+                .stream().filter(row -> row.getRank() != null).toList();
+        assertThat(queue.size()).isGreaterThanOrEqualTo(3);
+        String heldId = queue.get(0).getId();
+        String heldCode = queue.get(0).getBatchCode();
+        String recalledId = queue.get(1).getId();
+        String recalledCode = queue.get(1).getBatchCode();
+        String nextCode = queue.get(2).getBatchCode();
+
+        Batch held = mongoTemplate.findById(heldId, Batch.class);
+        Batch recalled = mongoTemplate.findById(recalledId, Batch.class);
+        assertThat(held).isNotNull();
+        assertThat(recalled).isNotNull();
+        Batch.QualityCheck heldBefore = held.getQualityCheck();
+        Batch.RecallHold recalledBefore = recalled.getRecallHold();
+        try {
+            held.setQualityCheck(new Batch.QualityCheck("FAILED", 1, java.time.Instant.now(clock), "Test inspector"));
+            mongoTemplate.save(held);
+            recalled.setRecallHold(new Batch.RecallHold("recall-test", "RC-TEST-1", java.time.Instant.now(clock), "Test recall"));
+            mongoTemplate.save(recalled);
+
+            // The FEFO queue keeps the held batch in place but without a number
+            com.tracex.dto.BatchSummaryDto heldRow = fefoService.getFefoQueue(null, null, clock).getQueue().stream()
+                    .filter(row -> heldCode.equals(row.getBatchCode())).findFirst().orElseThrow();
+            assertThat(heldRow.getRank()).isNull();
+
+            mockMvc.perform(get("/api/v1/dashboard/summary")
+                            .header("Authorization", "Bearer " + adminToken))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.topExpiring[0].batchCode").value(nextCode))
+                    .andExpect(jsonPath("$.data.topExpiring[0].rank").value(1))
+                    .andExpect(jsonPath("$.data.topExpiring[?(@.batchCode == '" + heldCode + "')]", hasSize(0)))
+                    .andExpect(jsonPath("$.data.topExpiring[?(@.batchCode == '" + recalledCode + "')]", hasSize(0)))
+                    .andExpect(jsonPath("$.data.blockedFromQueue[?(@.batchCode == '" + heldCode + "')].qualityCheck.status").value("FAILED"))
+                    .andExpect(jsonPath("$.data.blockedFromQueue[?(@.batchCode == '" + recalledCode + "')].recallHold.recallCode").value("RC-TEST-1"));
+        } finally {
+            held.setQualityCheck(heldBefore);
+            mongoTemplate.save(held);
+            recalled.setRecallHold(recalledBefore);
+            mongoTemplate.save(recalled);
+        }
     }
 
     @Test
